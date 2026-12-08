@@ -34,6 +34,7 @@ export type State = {
   goals: Macro
   schedule: string[]
   workoutPlans: WorkoutPlan[]
+  activePlanIds: string[]
   activePlanId: string | null
   days: Record<string, DayLog>
 }

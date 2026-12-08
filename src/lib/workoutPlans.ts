@@ -43,6 +43,18 @@ export function scheduleForPlan(plan?: WorkoutPlan | null): string[] {
   })
 }
 
+export function scheduleForPlans(plans: WorkoutPlan[]): string[] {
+  return Array.from({ length: 7 }, (_, weekday) => {
+    const sessions = plans.flatMap(plan => {
+      const day = plan.days.find(item => item.weekday === weekday)
+      if (!day) return []
+      const cardio = day.exercises.filter(item => item.type === 'cardio').map(formatExercise)
+      return [[day.title, ...cardio].filter(Boolean).join(' · ')]
+    })
+    return sessions.length ? sessions.join(' + ') : 'Rest day'
+  })
+}
+
 export function formatExercise(exercise: WorkoutExercise): string {
   if (exercise.type === 'strength') {
     const work = [exercise.sets ? `${exercise.sets} sets` : '', exercise.reps ? `${exercise.reps} reps` : ''].filter(Boolean).join(' × ')

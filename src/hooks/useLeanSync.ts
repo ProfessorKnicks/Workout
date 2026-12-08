@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, supabaseConfigured } from '../lib/supabase'
 import type { DayLog, State } from '../lib/leanTypes'
-import { createPlanFromSchedule, defaultSchedule, migrateLegacyLogs, scheduleForPlan } from '../lib/workoutPlans'
+import { createPlanFromSchedule, defaultSchedule, migrateLegacyLogs, scheduleForPlans } from '../lib/workoutPlans'
 export type LeanState = State
 type SyncStatus = 'local' | 'loading' | 'syncing' | 'synced' | 'offline' | 'error'
 type AuthResult = { error?: string; notice?: string }
@@ -12,6 +12,7 @@ const originalState: LeanState = {
   goals: { calories: 2450, protein: 170, carbs: 290, fat: 68 },
   schedule: defaultSchedule,
   workoutPlans: [originalPlan],
+  activePlanIds: [originalPlan.id],
   activePlanId: originalPlan.id,
   days: {},
 }
@@ -23,11 +24,14 @@ function normalize(value: unknown): LeanState | null {
   if (!candidate.goals || !candidate.days || typeof candidate.days !== 'object') return null
   const legacySchedule = Array.isArray(candidate.schedule) ? candidate.schedule : defaultSchedule
   const plans = Array.isArray(candidate.workoutPlans) ? candidate.workoutPlans : [createPlanFromSchedule(legacySchedule)]
+  const activePlanIds = Array.isArray(candidate.activePlanIds)
+    ? candidate.activePlanIds.filter(id => plans.some(plan => plan.id === id))
+    : plans.some(plan => plan.id === candidate.activePlanId) ? [candidate.activePlanId!] : plans[0] ? [plans[0].id] : []
   const activePlanId = plans.some(plan => plan.id === candidate.activePlanId)
     ? candidate.activePlanId ?? null
-    : plans[0]?.id ?? null
-  const activePlan = plans.find(plan => plan.id === activePlanId)
-  const migratedDays = migrateLegacyLogs(candidate.days as Record<string, unknown>, plans, activePlanId)
+    : activePlanIds[0] ?? null
+  const activePlans = plans.filter(plan => activePlanIds.includes(plan.id))
+  const migratedDays = migrateLegacyLogs(candidate.days as Record<string, unknown>, plans, activePlanIds[0] ?? null)
   const days: Record<string, DayLog> = {}
   for (const [key, value] of Object.entries(migratedDays)) {
     if (!value || typeof value !== 'object') continue
@@ -42,14 +46,16 @@ function normalize(value: unknown): LeanState | null {
   }
   return {
     goals: { ...originalState.goals, ...candidate.goals },
-    schedule: scheduleForPlan(activePlan),
+    schedule: scheduleForPlans(activePlans),
     workoutPlans: plans,
+    activePlanIds,
     activePlanId,
     days,
   }
 }
 
 function mergeStates(local: LeanState, cloud: LeanState, localWinsSettings: boolean): LeanState {
+  const settings = localWinsSettings ? local : cloud
   const days: Record<string, DayLog> = { ...cloud.days }
   for (const [key, localDay] of Object.entries(local.days)) {
     const cloudDay = days[key]
@@ -75,20 +81,25 @@ function mergeStates(local: LeanState, cloud: LeanState, localWinsSettings: bool
       if (existing && timestamp >= existing.completedAt) logs.delete(key)
     }
     const workoutLogs = [...logs.values()]
+    const weekday = (new Date(`${key}T12:00:00`).getDay() + 6) % 7
+    const planned = settings.workoutPlans.filter(plan => settings.activePlanIds.includes(plan.id)).flatMap(plan => plan.days.filter(day => day.weekday === weekday && day.exercises.length > 0).map(day => ({ plan, day })))
+    const workoutDone = planned.length > 0
+      ? planned.every(({ plan, day }) => workoutLogs.some(log => log.planId === plan.id && log.dayId === day.id && log.isComplete))
+      : workoutLogs.some(log => log.isComplete) || (workoutLogs.length === 0 && (localDay.workoutDone || cloudDay.workoutDone))
     days[key] = {
       meals: [...meals.values()],
       water: Math.max(localDay.water, cloudDay.water),
       weight: localDay.weight ?? cloudDay.weight,
-      workoutDone: workoutLogs.some(log => log.isComplete) || (workoutLogs.length === 0 && (localDay.workoutDone || cloudDay.workoutDone)),
+      workoutDone,
       workoutLogs,
       workoutLogClears: cleared,
     }
   }
-  const settings = localWinsSettings ? local : cloud
   return {
     goals: settings.goals,
     schedule: settings.schedule,
     workoutPlans: settings.workoutPlans,
+    activePlanIds: settings.activePlanIds,
     activePlanId: settings.activePlanId,
     days,
   }
