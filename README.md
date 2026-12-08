@@ -40,15 +40,16 @@ Signing in is required to open the dashboard. A previously signed-in device can 
 
 - Today dashboard with daily calories/macros, meals, workout completion, and water.
 - Food journal with meal details, macro totals, completion toggles, and removal.
-- Weekly and monthly movement calendar, editable workout schedule, and completion tracking.
+- Sunday–Saturday weekly and monthly workout calendar, with each included plan shown as its own event on shared days.
+- Workout plans are saved with the signed-in user’s Supabase data. Checklist entries start from the recommendation and save actual lifting sets/reps or cardio distance/time.
 - Body-weight history and a 14-day trend chart, plus a recent workout consistency view.
 - Editable daily nutrition targets, JSON backup download, and backup restore.
 - Offline app shell through a service worker and install metadata.
 
-The default targets are 2,450 kcal, 170 g protein, 290 g carbs, and 68 g fat. Workout schedule starts with the requested Monday–Sunday plan.
+The default targets are 2,450 kcal, 170 g protein, 290 g carbs, and 68 g fat. Workout schedule starts with the requested Monday–Sunday plan. Daily body weight, meal logs, plans, and actual workout checkoffs are included in the signed-in user’s Supabase JSON data row and are restored when they sign in again.
 
 ## Personal data and Apple Health
 
-LEAN stores data in `localStorage` for the current browser origin. Browser data can be cleared by the browser, and data does not automatically sync between devices or between a local URL and the GitHub Pages URL. Use **Settings → Download backup** to save a JSON copy and **Restore from backup** to bring it back. Keep backup files private because they contain your personal entries.
+LEAN stores each signed-in user’s plans, workout logs (including actual lifting/cardio results), daily weights, meals, and settings in that user’s private Supabase JSON row. A local copy supports offline use and syncs when the connection returns. Browser storage can still be cleared, so use **Settings → Download backup** for an extra JSON copy and **Restore from backup** to bring it back. Keep backup files private because they contain your personal entries.
 
 Direct Apple Health/HealthKit integration is unavailable to a standard web app. LEAN does not simulate that connection; enter measurements manually.

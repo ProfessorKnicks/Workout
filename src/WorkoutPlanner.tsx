@@ -1,20 +1,45 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Activity, ArrowLeft, ArrowRight, Check, ChevronDown, Dumbbell, Plus, Settings, Trash2, X } from 'lucide-react'
-import type { DayLog, State, WorkoutExercise, WorkoutLog, WorkoutPlan, WorkoutPlanDay } from './lib/leanTypes'
+import type { DayLog, State, WorkoutExercise, WorkoutLog, WorkoutLogExercise, WorkoutPlan, WorkoutPlanDay } from './lib/leanTypes'
 import { createBlankPlan, createExercise, createFourDayUpperPlan, createWorkoutDay, formatExercise, scheduleForPlans } from './lib/workoutPlans'
 import './workout.css'
 
 const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const calendarWeekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+type ActualValues = Pick<WorkoutLogExercise, 'actualSets' | 'actualReps' | 'actualDistanceMi' | 'actualDurationMin'>
 const dateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const dayLog = (state: State, key: string): DayLog => state.days[key] ? { ...state.days[key], workoutLogs: state.days[key].workoutLogs ?? [], workoutLogClears: state.days[key].workoutLogClears ?? {} } : { meals: [], water: 0, weight: null, workoutDone: false, workoutLogs: [], workoutLogClears: {} }
 
-function saveExerciseCheck(setState: Props['setState'], date: string, activePlans: WorkoutPlan[], weekday: number, plan: WorkoutPlan, planDay: WorkoutPlanDay, exercise: WorkoutExercise) {
+function recommendedActual(exercise: WorkoutExercise): ActualValues {
+  if (exercise.type === 'strength') {
+    const reps = exercise.reps?.match(/\d+(?:\.\d+)?/)?.[0]
+    return { actualSets: Math.max(1, Math.min(5, Math.round(exercise.sets ?? 3))), actualReps: reps ? Number(reps) : undefined }
+  }
+  return { actualDistanceMi: exercise.distanceMi, actualDurationMin: exercise.durationMin ?? (exercise.distanceMi && exercise.speedMph ? Math.round(exercise.distanceMi / exercise.speedMph * 60) : undefined) }
+}
+
+function canLogActual(exercise: WorkoutExercise, actual: ActualValues) {
+  return exercise.type === 'strength'
+    ? actual.actualSets !== undefined && actual.actualSets >= 1 && actual.actualSets <= 5 && actual.actualReps !== undefined && actual.actualReps >= 1
+    : actual.actualDistanceMi !== undefined && actual.actualDistanceMi > 0 && actual.actualDurationMin !== undefined && actual.actualDurationMin > 0
+}
+
+function formatCompletedExercise(exercise: WorkoutLogExercise) {
+  if (exercise.type === 'strength') {
+    const sets = exercise.actualSets ?? exercise.sets
+    const reps = exercise.actualReps ?? exercise.reps
+    return [exercise.name, sets ? `${sets} sets` : '', reps ? `${reps} reps` : ''].filter(Boolean).join(' · ')
+  }
+  return [exercise.name, exercise.actualDistanceMi ?? exercise.distanceMi ? `${exercise.actualDistanceMi ?? exercise.distanceMi} mi` : '', exercise.actualDurationMin ?? exercise.durationMin ? `${exercise.actualDurationMin ?? exercise.durationMin} min` : ''].filter(Boolean).join(' · ')
+}
+
+function saveExerciseCheck(setState: Props['setState'], date: string, activePlans: WorkoutPlan[], weekday: number, plan: WorkoutPlan, planDay: WorkoutPlanDay, exercise: WorkoutExercise, actual: ActualValues) {
   setState(previous => {
     const current = dayLog(previous, date)
     const prior = current.workoutLogs.find(item => item.planId === plan.id && item.dayId === planDay.id)
     const selected = new Map((prior?.exercises ?? []).map(item => [item.id, item]))
     if (selected.has(exercise.id)) selected.delete(exercise.id)
-    else selected.set(exercise.id, { ...exercise })
+    else selected.set(exercise.id, { ...exercise, ...actual })
     const exercises = [...selected.values()]
     const workoutLogs: WorkoutLog[] = current.workoutLogs.filter(item => item.planId !== plan.id || item.dayId !== planDay.id)
     const completedAt = new Date().toISOString()
@@ -30,6 +55,15 @@ function saveExerciseCheck(setState: Props['setState'], date: string, activePlan
   })
 }
 
+function saveActualEdit(setState: Props['setState'], date: string, plan: WorkoutPlan, day: WorkoutPlanDay, exercise: WorkoutExercise, actual: ActualValues) {
+  setState(previous => {
+    const current = dayLog(previous, date)
+    if (!current.workoutLogs.some(log => log.planId === plan.id && log.dayId === day.id && log.exercises.some(item => item.id === exercise.id))) return previous
+    const workoutLogs = current.workoutLogs.map(log => log.planId === plan.id && log.dayId === day.id ? { ...log, completedAt: new Date().toISOString(), exercises: log.exercises.map(item => item.id === exercise.id ? { ...item, ...actual } : item) } : log)
+    return { ...previous, days: { ...previous.days, [date]: { ...current, workoutLogs } } }
+  })
+}
+
 type Props = { state: State; setState: React.Dispatch<React.SetStateAction<State>>; date: string; setDate: (value: string) => void; mode: 'week' | 'month'; setMode: (value: 'week' | 'month') => void; cursor: Date; setCursor: (value: Date) => void }
 
 export function WorkoutPlanner({ state, setState, date, setDate, mode, setMode, cursor, setCursor }: Props) {
@@ -41,8 +75,7 @@ export function WorkoutPlanner({ state, setState, date, setDate, mode, setMode, 
   const activePlans = plans.filter(plan => activePlanIds.includes(plan.id))
   const entries = useMemo(() => {
     const base = mode === 'week' ? new Date(cursor) : new Date(cursor.getFullYear(), cursor.getMonth(), 1)
-    const offset = (base.getDay() + 6) % 7
-    base.setDate(base.getDate() - offset)
+    base.setDate(base.getDate() - base.getDay())
     const count = mode === 'week' ? 7 : 42
     return Array.from({ length: count }, (_, index) => { const value = new Date(base); value.setDate(base.getDate() + index); return value })
   }, [cursor, mode])
@@ -67,7 +100,7 @@ export function WorkoutPlanner({ state, setState, date, setDate, mode, setMode, 
     <header className="page-head"><p className="eyebrow">YOUR MOVEMENT PLAN</p><h1>Build a rhythm that fits.</h1><p className="subhead">Choose a plan, shape each session, and check off what you complete.</p></header>
     <section className="card planner-calendar">
       <div className="planner-cal-head"><div><p className="eyebrow">YOUR CALENDAR</p><h2>{heading}</h2></div><div className="planner-cal-controls"><div className="segmented"><button className={mode === 'week' ? 'selected' : ''} onClick={() => setMode('week')}>Week</button><button className={mode === 'month' ? 'selected' : ''} onClick={() => setMode('month')}>Month</button></div><button className="icon-button" aria-label="Previous" onClick={() => { const next = new Date(cursor); next.setDate(next.getDate() - (mode === 'week' ? 7 : 30)); setCursor(next) }}><ArrowLeft size={16}/></button><button className="icon-button" aria-label="Next" onClick={() => { const next = new Date(cursor); next.setDate(next.getDate() + (mode === 'week' ? 7 : 30)); setCursor(next) }}><ArrowRight size={16}/></button><button className="secondary-button" onClick={() => { setCursor(new Date()); setDate(dateKey(new Date())) }}>Today</button></div></div>
-      <div className={`calendar-grid ${mode === 'month' ? 'month-grid' : ''}`}>{weekdays.map(day => <div className="weekday-head" key={day}>{day.slice(0, 3).toUpperCase()}</div>)}{entries.map(value => { const key = dateKey(value), index = (value.getDay() + 6) % 7, chosen = activePlans.flatMap(plan => plan.days.filter(day => day.weekday === index).map(day => `${plan.name}: ${day.title}`)), logs = dayLog(state, key).workoutLogs, scheduled = activePlans.flatMap(plan => plan.days.filter(day => day.weekday === index && day.exercises.length > 0).map(day => ({ plan, day }))), saved = scheduled.length > 0 && scheduled.every(item => logs.some(log => log.planId === item.plan.id && log.dayId === item.day.id && log.isComplete)); return <button key={key} onClick={() => setDate(key)} className={`calendar-day ${date === key ? 'selected' : ''} ${mode === 'month' && value.getMonth() !== cursor.getMonth() ? 'muted' : ''}`}><span className="calendar-day-number">{value.getDate()}</span>{chosen.length > 0 && <span className="day-event"><i className={saved ? 'event-check' : ''}>{saved ? <Check size={10}/> : <Dumbbell size={10}/>}</i><span>{chosen.join(' + ')}</span></span>}</button> })}</div>
+      <div className={`calendar-grid ${mode === 'month' ? 'month-grid' : ''}`}>{calendarWeekdays.map(day => <div className="weekday-head" key={day}>{day.slice(0, 3).toUpperCase()}</div>)}{entries.map(value => { const key = dateKey(value), index = (value.getDay() + 6) % 7, logs = dayLog(state, key).workoutLogs, events = activePlans.flatMap(plan => plan.days.filter(day => day.weekday === index).map(day => ({ plan, day, saved: logs.some(log => log.planId === plan.id && log.dayId === day.id && log.isComplete) }))); return <button key={key} onClick={() => setDate(key)} className={`calendar-day ${date === key ? 'selected' : ''} ${mode === 'month' && value.getMonth() !== cursor.getMonth() ? 'muted' : ''}`}><span className="calendar-day-number">{value.getDate()}</span>{events.map(({ plan, day, saved }) => <span className="day-event" key={`${plan.id}-${day.id}`}><i className={saved ? 'event-check' : ''}>{saved ? <Check size={10}/> : <Dumbbell size={10}/>}</i><span>{plan.name} · {day.title}</span></span>)}</button> })}</div>
       <p className="planner-calendar-note"><span><i/>{activePlans.length ? `${activePlans.length} plans included` : 'No active plans'}</span><span>Tap a day to review its checklist</span></p>
     </section>
 
@@ -94,19 +127,32 @@ export function WorkoutPlanner({ state, setState, date, setDate, mode, setMode, 
 }
 
 export function WorkoutChecklistDialog({ state, setState, date, onClose }: { state: State; setState: Props['setState']; date: string; onClose: () => void }) {
+  const [drafts, setDrafts] = useState<Record<string, ActualValues>>({})
   const weekday = (new Date(`${date}T12:00:00`).getDay() + 6) % 7
   const plans = state.workoutPlans.filter(plan => state.activePlanIds.includes(plan.id))
   const sessions = plans.flatMap(plan => plan.days.filter(day => day.weekday === weekday).map(day => ({ plan, day })))
   const logs = dayLog(state, date).workoutLogs
   const checkedFor = (plan: WorkoutPlan, day: WorkoutPlanDay) => new Set(logs.find(item => item.planId === plan.id && item.dayId === day.id)?.exercises.filter(saved => day.exercises.some(exercise => exercise.id === saved.id)).map(exercise => exercise.id) ?? [])
+  const keyFor = (plan: WorkoutPlan, exercise: WorkoutExercise) => `${plan.id}:${exercise.id}`
+  const actualFor = (plan: WorkoutPlan, day: WorkoutPlanDay, exercise: WorkoutExercise): ActualValues => {
+    const saved = logs.find(item => item.planId === plan.id && item.dayId === day.id)?.exercises.find(item => item.id === exercise.id)
+    return { ...recommendedActual(exercise), ...saved, ...drafts[keyFor(plan, exercise)] }
+  }
+  const editActual = (plan: WorkoutPlan, day: WorkoutPlanDay, exercise: WorkoutExercise, actual: ActualValues) => {
+    setDrafts(previous => ({ ...previous, [keyFor(plan, exercise)]: actual }))
+    if (checkedFor(plan, day).has(exercise.id)) {
+      if (canLogActual(exercise, actual)) saveActualEdit(setState, date, plan, day, exercise, actual)
+      else saveExerciseCheck(setState, date, plans, weekday, plan, day, exercise, actual)
+    }
+  }
   const completed = sessions.reduce((total, { plan, day }) => total + checkedFor(plan, day).size, 0)
   const count = sessions.reduce((total, { day }) => total + day.exercises.length, 0)
   useEffect(() => { const key = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key) }, [onClose])
 
   return <div className="workout-modal-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}><section className="workout-checklist-modal" role="dialog" aria-modal="true" aria-labelledby="workout-checklist-title">
     <header className="workout-modal-head"><div><p className="eyebrow">DAILY CHECKLIST</p><h2 id="workout-checklist-title">{new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</h2><p>{sessions.length ? `${sessions.length} session${sessions.length === 1 ? '' : 's'} · ${completed} of ${count} exercises checked` : 'No sessions scheduled for this day'}</p></div><button className="icon-button" onClick={onClose} aria-label="Close checklist"><X size={19}/></button></header>
-    <div className="workout-modal-body">{sessions.length === 0 ? <div className="planner-empty"><Activity size={20}/><b>A little space to rest</b><span>There are no workouts in your included plans for this day.</span></div> : sessions.map(({ plan, day }) => { const checked = checkedFor(plan, day), saved = logs.find(item => item.planId === plan.id && item.dayId === day.id); return <section className="checklist-session" key={`${plan.id}-${day.id}`}><div className="checklist-session-head"><div><b>{plan.name}</b><small>{day.title}</small></div><span>{checked.size} / {day.exercises.length}</span></div>{day.exercises.length === 0 ? <p className="checklist-empty-note">No exercises added to this session yet.</p> : <div className="exercise-check-list">{day.exercises.map(exercise => <label className={`exercise-check-row ${checked.has(exercise.id) ? 'is-checked' : ''}`} key={exercise.id}><input type="checkbox" checked={checked.has(exercise.id)} disabled={!exercise.name.trim()} onChange={() => saveExerciseCheck(setState, date, plans, weekday, plan, day, exercise)}/><span className="exercise-check-icon"><Check size={14}/></span><span className="exercise-check-copy"><b>{exercise.name || 'Name this exercise in your plan'}</b><small>{formatExercise(exercise)}</small></span><span className="exercise-kind">{exercise.type === 'strength' ? 'STRENGTH' : 'CARDIO'}</span></label>)}</div>}{saved && <div className="past-workouts"><b>Saved checkoffs</b><p>{saved.exercises.map(formatExercise).join(' · ')}</p></div>}</section> })}
-      {logs.length > 0 && <section className="past-workouts modal-history"><b>History from plans not included now</b>{logs.filter(log => !plans.some(plan => plan.id === log.planId && plan.days.some(day => day.id === log.dayId && day.weekday === weekday))).map(log => <p key={`${log.planId}-${log.dayId}`}>{log.planName} · {log.title}: {log.exercises.map(formatExercise).join(', ')}</p>)}</section>}
+    <div className="workout-modal-body">{sessions.length === 0 ? <div className="planner-empty"><Activity size={20}/><b>A little space to rest</b><span>There are no workouts in your included plans for this day.</span></div> : sessions.map(({ plan, day }) => { const checked = checkedFor(plan, day), saved = logs.find(item => item.planId === plan.id && item.dayId === day.id); return <section className="checklist-session" key={`${plan.id}-${day.id}`}><div className="checklist-session-head"><div><b>{plan.name}</b><small>{day.title}</small></div><span>{checked.size} / {day.exercises.length}</span></div>{day.exercises.length === 0 ? <p className="checklist-empty-note">No exercises added to this session yet.</p> : <div className="exercise-check-list">{day.exercises.map(exercise => { const actual = actualFor(plan, day, exercise), isChecked = checked.has(exercise.id), valuesReady = canLogActual(exercise, actual); return <div className={`exercise-check-row ${isChecked ? 'is-checked' : ''}`} key={exercise.id}><label className="exercise-check-main"><input type="checkbox" checked={isChecked} disabled={!exercise.name.trim() || (!isChecked && !valuesReady)} onChange={() => saveExerciseCheck(setState, date, plans, weekday, plan, day, exercise, actual)}/><span className="exercise-check-icon"><Check size={14}/></span><span className="exercise-check-copy"><b>{exercise.name || 'Name this exercise in your plan'}</b><small>Recommended: {formatExercise(exercise)}</small></span><span className="exercise-kind">{exercise.type === 'strength' ? 'STRENGTH' : 'CARDIO'}</span></label><div className="actual-input-fields">{exercise.type === 'strength' ? <><label>Actual sets<select value={actual.actualSets ?? 3} onChange={event => editActual(plan, day, exercise, { ...actual, actualSets: Number(event.target.value) })}>{[1, 2, 3, 4, 5].map(value => <option value={value} key={value}>{value}</option>)}</select></label><label>Reps per set<input type="number" min="1" max="999" step="1" placeholder="Reps" value={actual.actualReps ?? ''} onChange={event => editActual(plan, day, exercise, { ...actual, actualReps: event.target.value === '' ? undefined : Math.min(999, Math.max(1, Number(event.target.value))) })}/></label></> : <><label>Actual distance (mi)<input type="number" min="0.01" max="500" step="0.01" placeholder="Miles" value={actual.actualDistanceMi ?? ''} onChange={event => editActual(plan, day, exercise, { ...actual, actualDistanceMi: event.target.value === '' ? undefined : Math.min(500, Math.max(0.01, Number(event.target.value))) })}/></label><label>Actual time (min)<input type="number" min="1" max="1440" step="1" placeholder="Minutes" value={actual.actualDurationMin ?? ''} onChange={event => editActual(plan, day, exercise, { ...actual, actualDurationMin: event.target.value === '' ? undefined : Math.min(1440, Math.max(1, Number(event.target.value))) })}/></label></>}</div>{!isChecked && !valuesReady && <small className="actual-required-note">Enter actual results above before checking off.</small>}</div>})}</div>}{saved && <div className="past-workouts"><b>Saved actual workout</b><p>{saved.exercises.map(formatCompletedExercise).join(' · ')}</p></div>}</section> })}
+      {logs.length > 0 && <section className="past-workouts modal-history"><b>History from plans not included now</b>{logs.filter(log => !plans.some(plan => plan.id === log.planId && plan.days.some(day => day.id === log.dayId && day.weekday === weekday))).map(log => <p key={`${log.planId}-${log.dayId}`}>{log.planName} · {log.title}: {log.exercises.map(formatCompletedExercise).join(', ')}</p>)}</section>}
     </div><footer className="workout-modal-footer"><span><Check size={14}/> Checkoffs save automatically and sync with your account</span><button className="primary-button" onClick={onClose}>Done</button></footer>
   </section></div>
 }
@@ -114,7 +160,7 @@ export function WorkoutChecklistDialog({ state, setState, date, onClose }: { sta
 function ExerciseEditor({ exercise, onChange, onRemove }: { exercise: WorkoutExercise; onChange: (value: WorkoutExercise) => void; onRemove: () => void }) {
   return <div className="exercise-editor"><div className="exercise-editor-heading"><span className="exercise-type-chip">{exercise.type === 'strength' ? <Dumbbell size={13}/> : <Activity size={13}/>} {exercise.type === 'strength' ? 'Strength' : 'Cardio'}</span><button className="icon-button danger-button" aria-label="Remove exercise" onClick={onRemove}><Trash2 size={14}/></button></div>
     <label className="exercise-name-field">Exercise<input value={exercise.name} placeholder={exercise.type === 'strength' ? 'e.g. Bench press' : 'e.g. Easy run'} maxLength={48} onChange={event => onChange({ ...exercise, name: event.target.value })}/></label>
-    {exercise.type === 'strength' ? <div className="exercise-fields"><NumberField label="Sets" value={exercise.sets} min={1} max={99} onChange={value => onChange({ ...exercise, sets: value })}/><label>Reps<input value={exercise.reps ?? ''} placeholder="8–10" maxLength={20} onChange={event => onChange({ ...exercise, reps: event.target.value })}/></label></div> : <div className="exercise-fields"><NumberField label="Distance (mi)" value={exercise.distanceMi} step="0.1" min={0} max={500} onChange={value => onChange({ ...exercise, distanceMi: value })}/><NumberField label="Speed (mph)" value={exercise.speedMph} step="0.1" min={0} max={100} onChange={value => onChange({ ...exercise, speedMph: value })}/><NumberField label="Time (min)" value={exercise.durationMin} step="1" min={0} max={1440} onChange={value => onChange({ ...exercise, durationMin: value })}/></div>}
+    {exercise.type === 'strength' ? <div className="exercise-fields"><NumberField label="Sets" value={exercise.sets} min={1} max={5} onChange={value => onChange({ ...exercise, sets: value === undefined ? undefined : Math.min(5, Math.max(1, value)) })}/><label>Reps<input type="text" inputMode="numeric" value={exercise.reps ?? ''} placeholder="8–10" maxLength={20} onChange={event => onChange({ ...exercise, reps: event.target.value })}/></label></div> : <div className="exercise-fields"><NumberField label="Distance (mi)" value={exercise.distanceMi} step="0.1" min={0} max={500} onChange={value => onChange({ ...exercise, distanceMi: value })}/><NumberField label="Speed (mph)" value={exercise.speedMph} step="0.1" min={0} max={100} onChange={value => onChange({ ...exercise, speedMph: value })}/><NumberField label="Time (min)" value={exercise.durationMin} step="1" min={0} max={1440} onChange={value => onChange({ ...exercise, durationMin: value })}/></div>}
   </div>
 }
 

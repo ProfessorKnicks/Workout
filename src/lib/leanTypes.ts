@@ -13,12 +13,18 @@ export type WorkoutExercise = {
 }
 export type WorkoutPlanDay = { id: string; weekday: number; title: string; exercises: WorkoutExercise[] }
 export type WorkoutPlan = { id: string; name: string; days: WorkoutPlanDay[] }
+export type WorkoutLogExercise = WorkoutExercise & {
+  actualSets?: number
+  actualReps?: number
+  actualDistanceMi?: number
+  actualDurationMin?: number
+}
 export type WorkoutLog = {
   planId: string
   planName: string
   dayId: string
   title: string
-  exercises: WorkoutExercise[]
+  exercises: WorkoutLogExercise[]
   completedAt: string
   isComplete: boolean
 }
