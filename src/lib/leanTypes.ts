@@ -1,5 +1,48 @@
 export type Macro = { calories: number; protein: number; carbs: number; fat: number }
-export type Meal = { id: string; name: string; time: string; items: string; done: boolean } & Macro
+export type Meal = {
+  id: string
+  name: string
+  time: string
+  items: string
+  done: boolean
+  category?: string
+  image?: string
+  planned?: boolean
+  planId?: string
+  sourceMealId?: string
+  servings?: number
+  baseMacros?: Macro
+} & Macro
+export type FoodCategory = 'Protein' | 'Carbs' | 'Fruits' | 'Vegetables' | 'Dairy' | 'Snacks' | 'Other'
+export type FoodItem = {
+  id: string
+  name: string
+  brand?: string
+  servingSize: number
+  servingUnit: string
+  category: FoodCategory
+  image?: string
+  notes?: string
+} & Macro
+export type RecipeFood = {
+  foodId: string
+  name: string
+  quantity: number
+  servingSize: number
+  servingUnit: string
+  image?: string
+} & Macro
+export type SavedMeal = {
+  id: string
+  name: string
+  category: 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack' | 'Custom'
+  foods: RecipeFood[]
+  image?: string
+  instructions?: string
+  notes?: string
+}
+export type MealPlanSlot = { id: string; category: 'Breakfast' | 'Lunch' | 'Dinner' | 'Snacks'; mealId: string; servings: number; snapshot: SavedMeal }
+export type MealPlan = { id: string; name: string; slots: MealPlanSlot[] }
 export type WorkoutExercise = {
   id: string
   type: 'strength' | 'cardio'
@@ -42,5 +85,8 @@ export type State = {
   workoutPlans: WorkoutPlan[]
   activePlanIds: string[]
   activePlanId: string | null
+  foodLibrary: FoodItem[]
+  savedMeals: SavedMeal[]
+  mealPlans: MealPlan[]
   days: Record<string, DayLog>
 }

@@ -39,14 +39,17 @@ Signing in is required to open the dashboard. A previously signed-in device can 
 ## What’s included
 
 - Today dashboard with daily calories/macros, meals, workout completion, and water.
-- Food journal with meal details, macro totals, completion toggles, and removal.
+- Food library with manually entered food items, serving sizes, macros, notes, and optional photos.
+- Reusable meals built from library foods, with nutrition totals calculated from ingredient quantities.
+- Daily meal plans assembled from saved meals. Apply a plan to any date; it creates planned snapshots that can be checked off as eaten, while planned entries stay separate from consumed nutrition totals.
+- Food journal with daily macro progress, planned-vs-consumed totals, serving adjustments, completion toggles, and removal.
 - Sunday–Saturday weekly and monthly workout calendar, with each included plan shown as its own event on shared days.
 - Workout plans are saved with the signed-in user’s Supabase data. Checklist entries start from the recommendation and save actual lifting sets/reps or cardio distance/time.
 - Body-weight history and a 14-day trend chart, plus a recent workout consistency view.
 - Editable daily nutrition targets, JSON backup download, and backup restore.
 - Offline app shell through a service worker and install metadata.
 
-The default targets are 2,450 kcal, 170 g protein, 290 g carbs, and 68 g fat. Workout schedule starts with the requested Monday–Sunday plan. Daily body weight, meal logs, plans, and actual workout checkoffs are included in the signed-in user’s Supabase JSON data row and are restored when they sign in again.
+The default targets are 2,450 kcal, 170 g protein, 290 g carbs, and 68 g fat. Workout schedule starts with the requested Monday–Sunday plan. Daily body weight, food library items, saved meals, meal plans, meal logs, workout plans, and actual workout checkoffs are included in the signed-in user’s Supabase JSON data row and are restored when they sign in again. The added nutrition data uses the existing private JSON row, so no additional Supabase table or SQL migration is required.
 
 ## Personal data and Apple Health
 

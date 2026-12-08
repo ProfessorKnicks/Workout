@@ -14,6 +14,9 @@ const originalState: LeanState = {
   workoutPlans: [originalPlan],
   activePlanIds: [originalPlan.id],
   activePlanId: originalPlan.id,
+  foodLibrary: [],
+  savedMeals: [],
+  mealPlans: [],
   days: {},
 }
 const emptyDay = (): DayLog => ({ meals: [], water: 0, weight: null, workoutDone: false, workoutLogs: [], workoutLogClears: {} })
@@ -50,6 +53,9 @@ function normalize(value: unknown): LeanState | null {
     workoutPlans: plans,
     activePlanIds,
     activePlanId,
+    foodLibrary: Array.isArray(candidate.foodLibrary) ? candidate.foodLibrary : [],
+    savedMeals: Array.isArray(candidate.savedMeals) ? candidate.savedMeals : [],
+    mealPlans: Array.isArray(candidate.mealPlans) ? candidate.mealPlans : [],
     days,
   }
 }
@@ -101,6 +107,9 @@ function mergeStates(local: LeanState, cloud: LeanState, localWinsSettings: bool
     workoutPlans: settings.workoutPlans,
     activePlanIds: settings.activePlanIds,
     activePlanId: settings.activePlanId,
+    foodLibrary: settings.foodLibrary,
+    savedMeals: settings.savedMeals,
+    mealPlans: settings.mealPlans,
     days,
   }
 }
@@ -110,7 +119,8 @@ function newerLocalSettings(local: LeanState, cloudUpdatedAt: string): boolean {
   if (localUpdatedAt) return new Date(localUpdatedAt).getTime() > new Date(cloudUpdatedAt).getTime()
   const customGoals = JSON.stringify(local.goals) !== JSON.stringify(originalState.goals)
   const customPlans = JSON.stringify(local.workoutPlans) !== JSON.stringify(originalState.workoutPlans)
-  return customGoals || customPlans
+  const customFoodData = local.foodLibrary.length > 0 || local.savedMeals.length > 0 || local.mealPlans.length > 0
+  return customGoals || customPlans || customFoodData
 }
 
 export function useLeanSync(state: LeanState, setState: (value: LeanState) => void) {
