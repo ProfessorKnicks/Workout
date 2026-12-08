@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, ArrowLeft, ArrowRight, Apple, CalendarDays, Check, Copy, ImagePlus, Leaf, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import type { DayLog, FoodCategory, FoodItem, Macro, Meal, MealPlan, MealPlanSchedule, MealPlanSlot, SavedMeal, State, RecipeFood } from './lib/leanTypes'
+import { getScheduledMealPlan } from './lib/mealPlanSchedules'
 import './foodStudio.css'
 
 const foodCategories: FoodCategory[] = ['Protein', 'Carbs', 'Fruits', 'Vegetables', 'Dairy', 'Snacks', 'Other']
@@ -26,7 +27,7 @@ export function FoodStudio({ state, setState, day, date, titleDate, goals, onDat
   const [planEditor, setPlanEditor] = useState<MealPlan | 'new' | null>(null)
   const [entryEditor, setEntryEditor] = useState<Meal | null>(null)
   const [scheduleEditor, setScheduleEditor] = useState<MealPlanSchedule | 'new' | null>(null)
-  const scheduledPlan = getScheduledPlan(state.mealPlanSchedules, state.mealPlans, date)
+  const scheduledPlan = getScheduledMealPlan(state.mealPlanSchedules, state.mealPlans, date)
   const scheduledPlanAlreadyApplied = !!scheduledPlan && day.meals.some(meal => meal.planId === scheduledPlan.id)
   const dateWeekday = new Date(`${date}T12:00:00`).getDay()
   const hasFlexibleMeal = !!scheduledPlan?.slots.some(slot => slot.weekday === dateWeekday && slot.flexible)
@@ -106,13 +107,6 @@ function SavedMealCard({ meal, onEdit, onDelete, onDuplicate }: { meal: SavedMea
 }
 
 const weekDays = [{ value: 0, label: 'Sunday', short: 'Sun' }, { value: 1, label: 'Monday', short: 'Mon' }, { value: 2, label: 'Tuesday', short: 'Tue' }, { value: 3, label: 'Wednesday', short: 'Wed' }, { value: 4, label: 'Thursday', short: 'Thu' }, { value: 5, label: 'Friday', short: 'Fri' }, { value: 6, label: 'Saturday', short: 'Sat' }]
-
-function getScheduledPlan(schedules: MealPlanSchedule[], plans: MealPlan[], date: string): MealPlan | null {
-  const weekday = new Date(`${date}T12:00:00`).getDay()
-  const active = schedules.filter(rule => rule.startDate <= date && date <= rule.endDate && rule.weekdays.includes(weekday)).sort((a, b) => (a.updatedAt ?? '').localeCompare(b.updatedAt ?? ''))
-  const rule = active[active.length - 1]
-  return rule ? plans.find(plan => plan.id === rule.planId) ?? null : null
-}
 
 function WeeklyMealSchedule({ plans, schedules, onAdd, onEdit, onDelete, onCreatePlan }: { plans: MealPlan[]; schedules: MealPlanSchedule[]; onAdd: () => void; onEdit: (schedule: MealPlanSchedule) => void; onDelete: (id: string) => void; onCreatePlan: () => void }) {
   return <section className="food-library-section"><div className="food-section-head"><div><p className="eyebrow">REPEAT YOUR MEAL ROUTINE</p><h2>Weekly schedule</h2><p>Assign a saved meal plan to selected weekdays over a date range.</p></div><button className="primary-button" onClick={onAdd} disabled={!plans.length}><Plus size={16}/> Add weekly schedule</button></div>{!plans.length ? <EmptyPanel icon={<CalendarDays size={20}/>} title="Create a meal plan first" detail="Once you have a saved meal plan, you can assign it to weekdays and repeat it through an end date." action="View meal plans" onClick={onCreatePlan}/> : schedules.length === 0 ? <EmptyPanel icon={<CalendarDays size={20}/>} title="Set up your first weekly routine" detail="For example, assign one plan to Monday–Thursday and another to Friday–Sunday." action="Create weekly schedule" onClick={onAdd}/> : <><p className="schedule-overlap-note">If date ranges overlap, the most recently edited schedule is used for that weekday.</p><div className="weekly-schedule-list">{schedules.map(rule => { const plan = plans.find(item => item.id === rule.planId); return <article className="weekly-schedule-card" key={rule.id}><div className="weekly-schedule-card-main"><div className="weekly-schedule-icon"><CalendarDays size={18}/></div><div><small>MEAL PLAN · {plan?.name ?? 'Plan removed'}</small><b>{formatShortDate(rule.startDate)} – {formatShortDate(rule.endDate)}</b><div className="weekly-schedule-days">{weekDays.filter(day => rule.weekdays.includes(day.value)).map(day => <span key={day.value}>{day.short}</span>)}</div></div></div><div className="food-card-actions"><button aria-label="Edit weekly schedule" onClick={() => onEdit(rule)}><Pencil size={14}/></button><button aria-label="Delete weekly schedule" onClick={() => onDelete(rule.id)}><Trash2 size={14}/></button></div></article> })}</div></>}</section>

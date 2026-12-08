@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Activity, ArrowLeft, ArrowRight, Check, ChevronDown, Dumbbell, Plus, Settings, Trash2, X } from 'lucide-react'
-import type { DayLog, State, WorkoutExercise, WorkoutLog, WorkoutLogExercise, WorkoutPlan, WorkoutPlanDay } from './lib/leanTypes'
+import { Activity, Apple, ArrowLeft, ArrowRight, Check, ChevronDown, Dumbbell, Plus, Settings, Trash2, X } from 'lucide-react'
+import type { DayLog, MealPlanSlot, State, WorkoutExercise, WorkoutLog, WorkoutLogExercise, WorkoutPlan, WorkoutPlanDay } from './lib/leanTypes'
 import { createBlankPlan, createExercise, createFourDayUpperPlan, createWorkoutDay, formatExercise, scheduleForPlans } from './lib/workoutPlans'
+import { formatScheduledTime, getMealSlotsForDate, getScheduledMealPlan } from './lib/mealPlanSchedules'
 import './workout.css'
 
 const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -9,6 +10,16 @@ const calendarWeekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'
 type ActualValues = Pick<WorkoutLogExercise, 'actualSets' | 'actualReps' | 'actualDistanceMi' | 'actualDurationMin'>
 const dateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const dayLog = (state: State, key: string): DayLog => state.days[key] ? { ...state.days[key], workoutLogs: state.days[key].workoutLogs ?? [], workoutLogClears: state.days[key].workoutLogClears ?? {} } : { meals: [], water: 0, weight: null, workoutDone: false, workoutLogs: [], workoutLogClears: {} }
+const fmtCalendar = (value: number) => Number.isInteger(value) ? String(value) : value.toFixed(1)
+function slotTotals(slot: MealPlanSlot) {
+  const servings = slot.servings || 1
+  return slot.snapshot.foods.reduce((total, food) => ({
+    calories: total.calories + food.calories * food.quantity * servings,
+    protein: total.protein + food.protein * food.quantity * servings,
+    carbs: total.carbs + food.carbs * food.quantity * servings,
+    fat: total.fat + food.fat * food.quantity * servings,
+  }), { calories: 0, protein: 0, carbs: 0, fat: 0 })
+}
 
 function recommendedActual(exercise: WorkoutExercise): ActualValues {
   if (exercise.type === 'strength') {
@@ -64,9 +75,9 @@ function saveActualEdit(setState: Props['setState'], date: string, plan: Workout
   })
 }
 
-type Props = { state: State; setState: React.Dispatch<React.SetStateAction<State>>; date: string; setDate: (value: string) => void; mode: 'week' | 'month'; setMode: (value: 'week' | 'month') => void; cursor: Date; setCursor: (value: Date) => void }
+type Props = { view: 'calendar' | 'plans'; state: State; setState: React.Dispatch<React.SetStateAction<State>>; date: string; setDate: (value: string) => void; mode: 'week' | 'month'; setMode: (value: 'week' | 'month') => void; cursor: Date; setCursor: (value: Date) => void }
 
-export function WorkoutPlanner({ state, setState, date, setDate, mode, setMode, cursor, setCursor }: Props) {
+export function WorkoutPlanner({ view, state, setState, date, setDate, mode, setMode, cursor, setCursor }: Props) {
   const [editing, setEditing] = useState(true)
   const [checklistOpen, setChecklistOpen] = useState(false)
   const plans = state.workoutPlans ?? []
@@ -95,15 +106,23 @@ export function WorkoutPlanner({ state, setState, date, setDate, mode, setMode, 
     savePlans(rest, rest[0]?.id ?? null, activePlanIds.filter(id => id !== active.id))
   }
   const heading = mode === 'week' ? `Week of ${cursor.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}` : cursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+  const selectedWeekday = (new Date(`${date}T12:00:00`).getDay() + 6) % 7
+  const selectedMealPlan = getScheduledMealPlan(state.mealPlanSchedules, state.mealPlans, date)
+  const selectedMealSlots = getMealSlotsForDate(selectedMealPlan, date)
+  const selectedWorkoutSessions = activePlans.flatMap(plan => plan.days.filter(day => day.weekday === selectedWeekday && day.exercises.length > 0).map(day => ({ plan, day })))
 
   return <>
-    <header className="page-head"><p className="eyebrow">YOUR MOVEMENT PLAN</p><h1>Build a rhythm that fits.</h1><p className="subhead">Choose a plan, shape each session, and check off what you complete.</p></header>
+    {view === 'calendar' ? <>
+    <header className="page-head"><p className="eyebrow">YOUR CALENDAR</p><h1>Movement & meals, together.</h1><p className="subhead">See workouts and scheduled meals for each day, in time order.</p></header>
     <section className="card planner-calendar">
       <div className="planner-cal-head"><div><p className="eyebrow">YOUR CALENDAR</p><h2>{heading}</h2></div><div className="planner-cal-controls"><div className="segmented"><button className={mode === 'week' ? 'selected' : ''} onClick={() => setMode('week')}>Week</button><button className={mode === 'month' ? 'selected' : ''} onClick={() => setMode('month')}>Month</button></div><button className="icon-button" aria-label="Previous" onClick={() => { const next = new Date(cursor); next.setDate(next.getDate() - (mode === 'week' ? 7 : 30)); setCursor(next) }}><ArrowLeft size={16}/></button><button className="icon-button" aria-label="Next" onClick={() => { const next = new Date(cursor); next.setDate(next.getDate() + (mode === 'week' ? 7 : 30)); setCursor(next) }}><ArrowRight size={16}/></button><button className="secondary-button" onClick={() => { setCursor(new Date()); setDate(dateKey(new Date())) }}>Today</button></div></div>
-      <div className={`calendar-grid ${mode === 'month' ? 'month-grid' : ''}`}>{calendarWeekdays.map(day => <div className="weekday-head" key={day}>{day.slice(0, 3).toUpperCase()}</div>)}{entries.map(value => { const key = dateKey(value), index = (value.getDay() + 6) % 7, logs = dayLog(state, key).workoutLogs, events = activePlans.flatMap(plan => plan.days.filter(day => day.weekday === index).map(day => ({ plan, day, saved: logs.some(log => log.planId === plan.id && log.dayId === day.id && log.isComplete) }))); return <button key={key} onClick={() => setDate(key)} className={`calendar-day ${date === key ? 'selected' : ''} ${mode === 'month' && value.getMonth() !== cursor.getMonth() ? 'muted' : ''}`}><span className="calendar-day-number">{value.getDate()}</span>{events.map(({ plan, day, saved }) => <span className="day-event" key={`${plan.id}-${day.id}`}><i className={saved ? 'event-check' : ''}>{saved ? <Check size={10}/> : <Dumbbell size={10}/>}</i><span>{plan.name} · {day.title}</span></span>)}</button> })}</div>
-      <p className="planner-calendar-note"><span><i/>{activePlans.length ? `${activePlans.length} plans included` : 'No active plans'}</span><span>Tap a day to review its checklist</span></p>
+      <div className={`calendar-grid ${mode === 'month' ? 'month-grid' : ''}`}>{calendarWeekdays.map(day => <div className="weekday-head" key={day}>{day.slice(0, 3).toUpperCase()}</div>)}{entries.map(value => { const key = dateKey(value), index = (value.getDay() + 6) % 7, logs = dayLog(state, key).workoutLogs, workoutEvents = activePlans.flatMap(plan => plan.days.filter(day => day.weekday === index).map(day => ({ plan, day, saved: logs.some(log => log.planId === plan.id && log.dayId === day.id && log.isComplete) }))), mealPlan = getScheduledMealPlan(state.mealPlanSchedules, state.mealPlans, key), mealEvents = getMealSlotsForDate(mealPlan, key), visibleMeals = mode === 'week' ? mealEvents : mealEvents.slice(0, 1); return <button key={key} onClick={() => setDate(key)} className={`calendar-day ${date === key ? 'selected' : ''} ${mode === 'month' && value.getMonth() !== cursor.getMonth() ? 'muted' : ''}`}><span className="calendar-day-number">{value.getDate()}</span>{workoutEvents.map(({ plan, day, saved }) => <span className="day-event" key={`${plan.id}-${day.id}`}><i className={saved ? 'event-check' : ''}>{saved ? <Check size={10}/> : <Dumbbell size={10}/>}</i><span>{plan.name} · {day.title}</span></span>)}{visibleMeals.map(slot => <span className="day-event calendar-meal-event" key={`${mealPlan?.id}-${slot.id}`}><i><Apple size={10}/></i><span>{slot.flexible ? 'Flexible' : formatScheduledTime(slot.scheduledTime)} · {slot.snapshot.name}</span></span>)}{mode === 'month' && mealEvents.length > 1 && <span className="calendar-more-meals">+{mealEvents.length - 1} meals</span>}</button> })}</div>
+      <p className="planner-calendar-note"><span><i/>{activePlans.length ? `${activePlans.length} workout plans` : 'No active workout plans'}{state.mealPlanSchedules.length ? ` · ${state.mealPlanSchedules.length} food schedules` : ''}</span><span>Tap a day to review its agenda</span></p>
     </section>
-
+    <section className="card calendar-agenda"><div className="calendar-agenda-head"><div><p className="eyebrow">DAY AGENDA</p><h2>{new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</h2></div>{selectedMealPlan && <span className="calendar-plan-chip">{selectedMealPlan.name}</span>}</div>{selectedMealSlots.length > 0 && <div className="calendar-agenda-meals"><h3>Meals</h3>{selectedMealSlots.map(slot => { const totals = slotTotals(slot); return <div className="calendar-agenda-row food-agenda-row" key={slot.id}><span className="agenda-time">{slot.flexible ? 'Flexible' : formatScheduledTime(slot.scheduledTime)}</span><Apple size={15}/><span className="agenda-item-copy"><b>{slot.snapshot.name}</b><small>{slot.category}{slot.flexible ? ` · suggested ${slot.calorieAllowance?.min ?? 800}–${slot.calorieAllowance?.max ?? 900} kcal` : ` · ${fmtCalendar(totals.calories)} kcal · P ${fmtCalendar(totals.protein)}g · C ${fmtCalendar(totals.carbs)}g · F ${fmtCalendar(totals.fat)}g`}</small></span></div> })}</div>}{selectedWorkoutSessions.length > 0 && <div className="calendar-agenda-workouts"><h3>Workouts</h3>{selectedWorkoutSessions.map(({ plan, day }) => <div className="calendar-agenda-row" key={`${plan.id}-${day.id}`}><span className="agenda-time">Planned</span><Dumbbell size={15}/><span className="agenda-item-copy"><b>{day.title}</b><small>{plan.name} · {day.exercises.length} exercises</small></span></div>)}</div>}{!selectedMealSlots.length && !selectedWorkoutSessions.length && <div className="food-mini-empty">Nothing scheduled for this day.</div>}</section>
+    <section className="card checklist-launch-card"><div><p className="eyebrow">DAILY CHECKLIST</p><h2>Ready to move?</h2><p>Open your checklist for {date} to see every workout from your included plans.</p></div><button className="primary-button" onClick={() => setChecklistOpen(true)}><Check size={16}/>Open exercise checklist</button></section>
+    </> : <>
+    <header className="page-head"><p className="eyebrow">YOUR MOVEMENT PLAN</p><h1>Build a rhythm that fits.</h1><p className="subhead">Choose a plan, shape each session, and check off what you complete.</p></header>
     <section className="card plan-editor">
       <div className="plan-editor-head"><div><p className="eyebrow">PLAN LIBRARY</p><h2>Workout plans</h2></div><button className="secondary-button" onClick={() => setEditing(value => !value)}><Settings size={15}/>{editing ? 'Finish editing' : 'Edit plan'}</button></div>
       <div className="plan-picker-row"><label className="plan-select"><span>Plan to edit</span><span className="select-wrap"><select value={active?.id ?? ''} onChange={event => savePlans(plans, event.target.value || null)}><option value="">No plan selected</option>{plans.map(plan => <option value={plan.id} key={plan.id}>{plan.name}</option>)}</select><ChevronDown size={15}/></span></label>{active && <button className="secondary-button plan-remove-button" onClick={removePlan}><Trash2 size={15}/>Remove plan</button>}<button className="secondary-button" onClick={() => addPlan(createFourDayUpperPlan())}><Plus size={15}/>4 Day Upper</button><button className="secondary-button" onClick={() => addPlan(createBlankPlan())}><Plus size={15}/>Blank plan</button></div>
@@ -120,9 +139,8 @@ export function WorkoutPlanner({ state, setState, date, setDate, mode, setMode, 
       </>}
       {!active && <div className="planner-empty"><Dumbbell size={20}/><b>No plan selected</b><span>Add a 4 day upper or blank plan to start building your week.</span></div>}
     </section>
-
-    <section className="card checklist-launch-card"><div><p className="eyebrow">DAILY CHECKLIST</p><h2>Ready to move?</h2><p>Open your checklist for {date} to see every session from your included plans.</p></div><button className="primary-button" onClick={() => setChecklistOpen(true)}><Check size={16}/>Open exercise checklist</button></section>
-    {checklistOpen && <WorkoutChecklistDialog state={state} setState={setState} date={date} onClose={() => setChecklistOpen(false)}/>}
+    </>}
+    {checklistOpen && view === 'calendar' && <WorkoutChecklistDialog state={state} setState={setState} date={date} onClose={() => setChecklistOpen(false)}/>}
   </>
 }
 
