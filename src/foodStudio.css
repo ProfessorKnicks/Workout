@@ -7,4 +7,6 @@
 .meal-plan-slots .slot-macros{color:#677454}
 .plan-slot-edit-row{flex-wrap:wrap}
 .plan-slot-edit-row .plan-slot-name{min-width:125px}
+.plan-remove-meal{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:7px 9px;border:1px solid #eddad5;border-radius:8px;background:#fffaf8;color:#a25e52;font-size:9px;font-weight:600;white-space:nowrap;cursor:pointer}
+.plan-remove-meal:hover{background:#f8ece8}
 @media(max-width:720px){.meal-plan-slots{grid-template-columns:1fr}.plan-slot-edit-row .plan-slot-name{min-width:110px}}
