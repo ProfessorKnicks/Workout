@@ -43,6 +43,7 @@ export type SavedMeal = {
 }
 export type MealPlanSlot = { id: string; category: 'Breakfast' | 'Lunch' | 'Dinner' | 'Snacks'; mealId: string; servings: number; scheduledTime?: string; snapshot: SavedMeal }
 export type MealPlan = { id: string; name: string; slots: MealPlanSlot[] }
+export type MealPlanSchedule = { id: string; planId: string; weekdays: number[]; startDate: string; endDate: string; updatedAt: string }
 export type WorkoutExercise = {
   id: string
   type: 'strength' | 'cardio'
@@ -88,6 +89,7 @@ export type State = {
   foodLibrary: FoodItem[]
   savedMeals: SavedMeal[]
   mealPlans: MealPlan[]
+  mealPlanSchedules: MealPlanSchedule[]
   nutritionStarterSeeded?: boolean
   days: Record<string, DayLog>
 }

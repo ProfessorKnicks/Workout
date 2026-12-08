@@ -17,6 +17,7 @@ const originalState: LeanState = {
   foodLibrary: [],
   savedMeals: [],
   mealPlans: [],
+  mealPlanSchedules: [],
   nutritionStarterSeeded: false,
   days: {},
 }
@@ -57,6 +58,7 @@ function normalize(value: unknown): LeanState | null {
     foodLibrary: Array.isArray(candidate.foodLibrary) ? candidate.foodLibrary : [],
     savedMeals: Array.isArray(candidate.savedMeals) ? candidate.savedMeals : [],
     mealPlans: Array.isArray(candidate.mealPlans) ? candidate.mealPlans : [],
+    mealPlanSchedules: Array.isArray(candidate.mealPlanSchedules) ? candidate.mealPlanSchedules.filter(item => item && typeof item.planId === 'string' && Array.isArray(item.weekdays) && typeof item.startDate === 'string' && typeof item.endDate === 'string') : [],
     nutritionStarterSeeded: candidate.nutritionStarterSeeded === true,
     days,
   }
@@ -112,6 +114,7 @@ function mergeStates(local: LeanState, cloud: LeanState, localWinsSettings: bool
     foodLibrary: settings.foodLibrary,
     savedMeals: settings.savedMeals,
     mealPlans: settings.mealPlans,
+    mealPlanSchedules: settings.mealPlanSchedules,
     nutritionStarterSeeded: settings.nutritionStarterSeeded,
     days,
   }
@@ -122,7 +125,7 @@ function newerLocalSettings(local: LeanState, cloudUpdatedAt: string): boolean {
   if (localUpdatedAt) return new Date(localUpdatedAt).getTime() > new Date(cloudUpdatedAt).getTime()
   const customGoals = JSON.stringify(local.goals) !== JSON.stringify(originalState.goals)
   const customPlans = JSON.stringify(local.workoutPlans) !== JSON.stringify(originalState.workoutPlans)
-  const customFoodData = local.foodLibrary.length > 0 || local.savedMeals.length > 0 || local.mealPlans.length > 0 || local.nutritionStarterSeeded === true
+  const customFoodData = local.foodLibrary.length > 0 || local.savedMeals.length > 0 || local.mealPlans.length > 0 || local.mealPlanSchedules.length > 0 || local.nutritionStarterSeeded === true
   return customGoals || customPlans || customFoodData
 }
 
