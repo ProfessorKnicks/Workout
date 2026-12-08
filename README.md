@@ -44,6 +44,7 @@ Signing in is required to open the dashboard. A previously signed-in device can 
 - Daily meal plans assembled from saved meals. Apply a plan to any date; it creates planned snapshots that can be checked off as eaten, while planned entries stay separate from consumed nutrition totals.
 - Weekly meal-plan schedules that assign saved plans to chosen weekdays between inclusive start and end dates; the Food Journal shows the active plan for each date and lets you add it with one tap.
 - A one-time starter library with 15 estimated ingredient entries and a five-meal “My Daily Nutrition Plan”; saved meals remain editable and meal-plan nutrition recalculates from ingredient snapshots.
+- A separate “Friday–Sunday Meal Plan” starter with day-specific meals, reusable overnight oats and chili, nut-label reminders on granola/pesto/protein items, and a flexible community dinner entry. Its weekday-specific meals can be assigned with the Weekly schedule controls.
 - Food journal with daily macro progress, planned-vs-consumed totals, serving adjustments, completion toggles, and removal.
 - Sunday–Saturday weekly and monthly workout calendar, with each included plan shown as its own event on shared days.
 - Workout plans are saved with the signed-in user’s Supabase data. Checklist entries start from the recommendation and save actual lifting sets/reps or cardio distance/time.

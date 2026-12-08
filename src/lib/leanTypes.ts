@@ -31,6 +31,7 @@ export type RecipeFood = {
   servingSize: number
   servingUnit: string
   image?: string
+  notes?: string
 } & Macro
 export type SavedMeal = {
   id: string
@@ -41,7 +42,7 @@ export type SavedMeal = {
   instructions?: string
   notes?: string
 }
-export type MealPlanSlot = { id: string; category: 'Breakfast' | 'Lunch' | 'Dinner' | 'Snacks'; mealId: string; servings: number; scheduledTime?: string; snapshot: SavedMeal }
+export type MealPlanSlot = { id: string; category: 'Breakfast' | 'Lunch' | 'Dinner' | 'Snacks'; mealId: string; servings: number; scheduledTime?: string; weekday?: number; flexible?: boolean; calorieAllowance?: { min: number; max: number }; snapshot: SavedMeal }
 export type MealPlan = { id: string; name: string; slots: MealPlanSlot[] }
 export type MealPlanSchedule = { id: string; planId: string; weekdays: number[]; startDate: string; endDate: string; updatedAt: string }
 export type WorkoutExercise = {
@@ -91,5 +92,6 @@ export type State = {
   mealPlans: MealPlan[]
   mealPlanSchedules: MealPlanSchedule[]
   nutritionStarterSeeded?: boolean
+  nutritionWeekendSeeded?: boolean
   days: Record<string, DayLog>
 }

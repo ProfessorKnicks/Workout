@@ -1,15 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, Apple, ArrowDownToLine, ArrowRight, CalendarDays, Check, ChevronDown, CircleHelp, Droplets, Dumbbell, Flame, Leaf, Plus, Settings, Target, TrendingUp, Upload, Weight, X } from 'lucide-react'
 import { useLeanSync } from './hooks/useLeanSync'
 import { addDailyNutritionPlan } from './lib/dailyNutritionPlan'
+import { addWeekendNutritionPlan } from './lib/weekendNutritionPlan'
 import type { DayLog, Meal, State } from './lib/leanTypes'
 import { createPlanFromSchedule, defaultSchedule, migrateLegacyLogs, scheduleForPlans } from './lib/workoutPlans'
 import { WorkoutChecklistDialog, WorkoutPlanner } from './WorkoutPlanner'
-import { FoodStudio } from './FoodStudio'
+const FoodStudio = lazy(() => import('./FoodStudio').then(module => ({ default: module.FoodStudio })))
 
 const initialSchedule=defaultSchedule
 const starterPlan=createPlanFromSchedule(initialSchedule)
-const initial:State={goals:{calories:2450,protein:170,carbs:290,fat:68},schedule:initialSchedule,workoutPlans:[starterPlan],activePlanIds:[starterPlan.id],activePlanId:starterPlan.id,foodLibrary:[],savedMeals:[],mealPlans:[],mealPlanSchedules:[],nutritionStarterSeeded:false,days:{}}
+const initial:State={goals:{calories:2450,protein:170,carbs:290,fat:68},schedule:initialSchedule,workoutPlans:[starterPlan],activePlanIds:[starterPlan.id],activePlanId:starterPlan.id,foodLibrary:[],savedMeals:[],mealPlans:[],mealPlanSchedules:[],nutritionStarterSeeded:false,nutritionWeekendSeeded:false,days:{}}
 const keyFor=(d:Date)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
 const todayKey=keyFor(new Date())
 const getDay=(state:State,key:string):DayLog=>{const day=state.days[key];return day?{...day,workoutLogs:day.workoutLogs??[],workoutLogClears:day.workoutLogClears??{}}:{meals:[],water:0,weight:null,workoutDone:false,workoutLogs:[],workoutLogClears:{}}}
@@ -23,7 +24,7 @@ function App(){
  useEffect(()=>{const serialized=JSON.stringify(state),previous=localStorage.getItem('lean-data');localStorage.setItem('lean-data',serialized);if(previous!==null&&previous!==serialized)localStorage.setItem('lean-data-updated-at',new Date().toISOString())},[state])
  const cloud=useLeanSync(state,setState)
  const seededAccount=useRef('')
- useEffect(()=>{const userId=cloud.session?.user.id;if(!userId||cloud.status!=='synced'||seededAccount.current===userId)return;seededAccount.current=userId;setState(current=>addDailyNutritionPlan(current))},[cloud.session?.user.id,cloud.status])
+ useEffect(()=>{const userId=cloud.session?.user.id;if(!userId||cloud.status!=='synced'||seededAccount.current===userId)return;seededAccount.current=userId;setState(current=>addWeekendNutritionPlan(addDailyNutritionPlan(current)))},[cloud.session?.user.id,cloud.status])
  useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),2600);return()=>clearTimeout(t)},[toast])
  const day=getDay(state,date), totals=day.meals.filter(m=>m.done).reduce((a,m)=>({calories:a.calories+m.calories,protein:a.protein+m.protein,carbs:a.carbs+m.carbs,fat:a.fat+m.fat}),{calories:0,protein:0,carbs:0,fat:0})
  const changeDay=(fn:(d:DayLog)=>DayLog,key=date)=>setState(s=>({...s,days:{...s.days,[key]:fn(getDay(s,key))}}))
@@ -48,7 +49,7 @@ function App(){
     <div className="right-col"><section className="card workout-card"><div className="card-heading"><div><p className="eyebrow">YOUR MOVEMENT</p><h2>Today’s plan</h2></div><span className="day-tag">{weekdays[dayIndex].slice(0,3).toUpperCase()}</span></div><div className="workout-art"><div className="art-circle art-one"/><div className="art-circle art-two"/><Dumbbell size={35}/><span>MOVE WITH INTENTION</span></div><h3>{todaySchedule.split(' · ')[0]}</h3><p className="workout-description">{todaySchedule.includes(' · ')?todaySchedule.split(' · ').slice(1).join(' · '):'Make space for rest and recovery.'}</p><button className={`workout-check ${day.workoutDone?'done':''}`} onClick={()=>setWorkoutChecklistOpen(true)}>{day.workoutDone?<><Check size={17}/> Review workout checklist</>:<>Open exercise checklist <ArrowRight size={16}/></>}</button><button className="text-link edit-schedule" onClick={()=>setTab('calendar')}>View weekly plan <ArrowRight size={14}/></button></section>
     <section className="card hydration-card"><div className="card-heading"><div><p className="eyebrow">A GENTLE REMINDER</p><h2>Stay hydrated</h2></div><span className="water-total">{day.water}<small> / 8 glasses</small></span></div><p className="water-hint">A sip now is a gift to later.</p><div className="water-glasses">{Array.from({length:8},(_,i)=><button aria-label={`${i+1} glasses of water`} key={i} onClick={()=>changeDay(d=>({...d,water:i+1}))} className={`glass ${day.water>i?'filled':''}`}><Droplets size={15}/></button>)}</div><div className="water-footer"><span>{Math.min(day.water*250,2000)} ml of 2,000 ml</span><button onClick={()=>changeDay(d=>({...d,water:Math.min(8,d.water+1)}))}><Plus size={15}/> Add a glass</button></div></section></div></div>
    </>}
-   {tab==='food'&&<FoodStudio state={state} setState={setState} day={day} date={date} titleDate={titleDate} goals={state.goals} onDate={setDate} onNotify={setToast}/>}
+   {tab==='food'&&<Suspense fallback={<div className="food-studio-loading">Opening your food library…</div>}><FoodStudio state={state} setState={setState} day={day} date={date} titleDate={titleDate} goals={state.goals} onDate={setDate} onNotify={setToast}/></Suspense>}
    {tab==='calendar'&&<WorkoutPlanner state={state} setState={setState} date={date} setDate={setDate} mode={calendarMode} setMode={setCalendarMode} cursor={cursor} setCursor={setCursor}/>}
    {tab==='progress'&&<ProgressPage state={state} day={day} date={date} changeDay={changeDay}/>}
    {tab==='settings'&&<><CloudSyncCard sync={cloud}/><SettingsPage state={state} patch={patch} onExport={exportData} onImport={()=>fileRef.current?.click()}/></>}
