@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import App from './App'
 import './style.css'
 import './cloud.css'
+import './auth.css'
 
 if ('serviceWorker' in navigator) window.addEventListener('load', async () => {
   try {

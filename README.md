@@ -1,6 +1,6 @@
 # LEAN
 
-A personal, mobile-first fitness and nutrition PWA. LEAN saves entries on this device and can optionally sync them across devices with a private Supabase account. Cloud sync is enabled when the Supabase project values are configured.
+A personal, mobile-first fitness and nutrition PWA. A Supabase account is required to open LEAN. Signed-in users can access their private data on multiple devices, with local saves for offline use.
 
 ## Run it locally
 
@@ -32,9 +32,9 @@ If your default branch is not `main`, update the branch under `on.push.branches`
 3. For local development, `.env.local` is configured. Restart Vite after changing it.
 4. For GitHub Pages, set repository **Settings → Secrets and variables → Actions → Variables** named `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Copy both values from `.env.local` (never use a secret or `service_role` key). The Pages workflow embeds these public client values during build.
 5. In Supabase **Authentication → URL Configuration**, set the Site URL to `https://professorknicks.github.io/Workout/` and add that URL plus `http://localhost:5173/**` to the allowed redirect URLs.
-6. Re-run the Pages workflow. In LEAN **Settings**, create an account and use that same email/password on each device.
+6. Re-run the Pages workflow. Create an account from LEAN’s sign-in screen and use that same email/password on each device.
 
-Logging still works offline. Changes save locally first and sync when a connection returns. When first connecting, LEAN merges local and cloud day logs; if a date has conflicting entries it keeps both meal entries, the larger water count, and completed workout status. Goals and schedules use the more recently changed copy. The browser still keeps a local copy, and the JSON backup remains available.
+Signing in is required to open the dashboard. A previously signed-in device can continue using its saved session offline. Changes save locally first and sync when a connection returns. When first connecting, LEAN merges local and cloud day logs; if a date has conflicting entries it keeps both meal entries, the larger water count, and completed workout status. Goals and schedules use the more recently changed copy. The browser keeps a local copy, and the JSON backup remains available.
 
 ## What’s included
 
