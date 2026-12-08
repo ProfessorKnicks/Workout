@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, Apple, ArrowDownToLine, ArrowRight, CalendarDays, Check, ChevronDown, CircleHelp, Droplets, Dumbbell, Flame, Leaf, Plus, Settings, Target, TrendingUp, Upload, Weight, X } from 'lucide-react'
 import { useLeanSync } from './hooks/useLeanSync'
+import { addDailyNutritionPlan } from './lib/dailyNutritionPlan'
 import type { DayLog, Meal, State } from './lib/leanTypes'
 import { createPlanFromSchedule, defaultSchedule, migrateLegacyLogs, scheduleForPlans } from './lib/workoutPlans'
 import { WorkoutChecklistDialog, WorkoutPlanner } from './WorkoutPlanner'
@@ -8,7 +9,7 @@ import { FoodStudio } from './FoodStudio'
 
 const initialSchedule=defaultSchedule
 const starterPlan=createPlanFromSchedule(initialSchedule)
-const initial:State={goals:{calories:2450,protein:170,carbs:290,fat:68},schedule:initialSchedule,workoutPlans:[starterPlan],activePlanIds:[starterPlan.id],activePlanId:starterPlan.id,foodLibrary:[],savedMeals:[],mealPlans:[],days:{}}
+const initial:State={goals:{calories:2450,protein:170,carbs:290,fat:68},schedule:initialSchedule,workoutPlans:[starterPlan],activePlanIds:[starterPlan.id],activePlanId:starterPlan.id,foodLibrary:[],savedMeals:[],mealPlans:[],nutritionStarterSeeded:false,days:{}}
 const keyFor=(d:Date)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
 const todayKey=keyFor(new Date())
 const getDay=(state:State,key:string):DayLog=>{const day=state.days[key];return day?{...day,workoutLogs:day.workoutLogs??[],workoutLogClears:day.workoutLogClears??{}}:{meals:[],water:0,weight:null,workoutDone:false,workoutLogs:[],workoutLogClears:{}}}
@@ -21,6 +22,8 @@ function App(){
  const fileRef=useRef<HTMLInputElement>(null)
  useEffect(()=>{const serialized=JSON.stringify(state),previous=localStorage.getItem('lean-data');localStorage.setItem('lean-data',serialized);if(previous!==null&&previous!==serialized)localStorage.setItem('lean-data-updated-at',new Date().toISOString())},[state])
  const cloud=useLeanSync(state,setState)
+ const seededAccount=useRef('')
+ useEffect(()=>{const userId=cloud.session?.user.id;if(!userId||cloud.status!=='synced'||seededAccount.current===userId)return;seededAccount.current=userId;setState(current=>addDailyNutritionPlan(current))},[cloud.session?.user.id,cloud.status])
  useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),2600);return()=>clearTimeout(t)},[toast])
  const day=getDay(state,date), totals=day.meals.filter(m=>m.done).reduce((a,m)=>({calories:a.calories+m.calories,protein:a.protein+m.protein,carbs:a.carbs+m.carbs,fat:a.fat+m.fat}),{calories:0,protein:0,carbs:0,fat:0})
  const changeDay=(fn:(d:DayLog)=>DayLog,key=date)=>setState(s=>({...s,days:{...s.days,[key]:fn(getDay(s,key))}}))

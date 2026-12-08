@@ -42,6 +42,7 @@ Signing in is required to open the dashboard. A previously signed-in device can 
 - Food library with manually entered food items, serving sizes, macros, notes, and optional photos.
 - Reusable meals built from library foods, with nutrition totals calculated from ingredient quantities.
 - Daily meal plans assembled from saved meals. Apply a plan to any date; it creates planned snapshots that can be checked off as eaten, while planned entries stay separate from consumed nutrition totals.
+- A one-time starter library with 15 estimated ingredient entries and a five-meal “My Daily Nutrition Plan”; saved meals remain editable and meal-plan nutrition recalculates from ingredient snapshots.
 - Food journal with daily macro progress, planned-vs-consumed totals, serving adjustments, completion toggles, and removal.
 - Sunday–Saturday weekly and monthly workout calendar, with each included plan shown as its own event on shared days.
 - Workout plans are saved with the signed-in user’s Supabase data. Checklist entries start from the recommendation and save actual lifting sets/reps or cardio distance/time.
