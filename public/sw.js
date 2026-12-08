@@ -1,1 +1,44 @@
-const CACHE='lean-v1';const CORE=['./','./index.html','./manifest.webmanifest','./leaf.svg'];self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE))));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))));self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(caches.match(e.request).then(cached=>cached||fetch(e.request).then(res=>{if(res.ok&&new URL(e.request.url).origin===location.origin){const copy=res.clone();caches.open(CACHE).then(c=>c.put(e.request,copy))}return res}).catch(()=>caches.match('./index.html'))))});
+const CACHE = 'lean-v2'
+const SCOPE_URL = self.registration.scope
+const APP_FILES = [
+  new URL('./', SCOPE_URL).href,
+  new URL('index.html', SCOPE_URL).href,
+  new URL('manifest.webmanifest', SCOPE_URL).href,
+  new URL('leaf.svg', SCOPE_URL).href,
+]
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(APP_FILES)).then(() => self.skipWaiting()))
+})
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(key => key.startsWith('lean-') && key !== CACHE).map(key => caches.delete(key))))
+      .then(() => self.clients.claim()),
+  )
+})
+
+self.addEventListener('fetch', event => {
+  const request = event.request
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return
+
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then(async response => {
+          if (response.ok) await (await caches.open(CACHE)).put(request, response.clone())
+          return response
+        })
+        .catch(async () => (await caches.match(request)) || caches.match(new URL('index.html', SCOPE_URL).href)),
+    )
+    return
+  }
+
+  event.respondWith(
+    caches.match(request).then(cached => cached || fetch(request).then(async response => {
+      if (response.ok) await (await caches.open(CACHE)).put(request, response.clone())
+      return response
+    })),
+  )
+})
