@@ -124,12 +124,14 @@ function mergeStates(local: LeanState, cloud: LeanState, localWinsSettings: bool
 }
 
 function newerLocalSettings(local: LeanState, cloudUpdatedAt: string): boolean {
-  const localUpdatedAt = localStorage.getItem('lean-data-updated-at')
+  let localUpdatedAt: string | null = null
+  try { localUpdatedAt = window.localStorage.getItem('lean-data-updated-at') } catch { /* Browser storage may be blocked. */ }
   if (localUpdatedAt) return new Date(localUpdatedAt).getTime() > new Date(cloudUpdatedAt).getTime()
   const customGoals = JSON.stringify(local.goals) !== JSON.stringify(originalState.goals)
   const customPlans = JSON.stringify(local.workoutPlans) !== JSON.stringify(originalState.workoutPlans)
   const customFoodData = local.foodLibrary.length > 0 || local.savedMeals.length > 0 || local.mealPlans.length > 0 || local.mealPlanSchedules.length > 0 || local.nutritionStarterSeeded === true || local.nutritionWeekendSeeded === true
-  return customGoals || customPlans || customFoodData
+  const loggedDays = Object.values(local.days).some(day => day.meals.length > 0 || day.water > 0 || day.weight !== null || day.workoutDone || day.workoutLogs.length > 0)
+  return customGoals || customPlans || customFoodData || loggedDays
 }
 
 export function useLeanSync(state: LeanState, setState: (value: LeanState) => void) {
@@ -137,9 +139,13 @@ export function useLeanSync(state: LeanState, setState: (value: LeanState) => vo
   const [authLoading, setAuthLoading] = useState(supabaseConfigured)
   const [status, setStatus] = useState<SyncStatus>('local')
   const [error, setError] = useState('')
-  const [syncReady, setSyncReady] = useState(false)
-  const [retry, setRetry] = useState(0)
-  const busy = useRef(false)
+  const [readyUserId, setReadyUserId] = useState<string | null>(null)
+  const [loadRetry, setLoadRetry] = useState(0)
+  const [saveRetry, setSaveRetry] = useState(0)
+  const latestState = useRef(state)
+  const lastSavedJson = useRef('')
+  const saveQueue = useRef<Promise<void>>(Promise.resolve())
+  latestState.current = state
 
   useEffect(() => {
     if (!supabase) return
@@ -158,13 +164,13 @@ export function useLeanSync(state: LeanState, setState: (value: LeanState) => vo
 
   useEffect(() => {
     if (!session || !supabase) {
-      setSyncReady(false)
+      setReadyUserId(null)
       setStatus('local')
       return
     }
     const client = supabase
     let canceled = false
-    setSyncReady(false)
+    setReadyUserId(null)
     setStatus('loading')
     setError('')
 
@@ -177,71 +183,105 @@ export function useLeanSync(state: LeanState, setState: (value: LeanState) => vo
       if (readError) throw readError
       if (canceled) return
 
-      const local = normalize(JSON.parse(localStorage.getItem('lean-data') ?? 'null')) ?? state
+      let legacyRaw: string | null = null
+      try { legacyRaw = window.localStorage.getItem('lean-data') } catch { /* Continue with the Supabase row. */ }
+      const local = normalize(JSON.parse(legacyRaw ?? 'null'))
       const cloud = normalize(data?.data)
-      const merged = cloud
-        ? mergeStates(local, cloud, newerLocalSettings(local, data?.updated_at ?? '1970-01-01T00:00:00.000Z'))
-        : local
-      setState(merged)
-      const { error: writeError } = await client.from('lean_user_data').upsert({
-        user_id: session.user.id,
-        data: merged,
-        updated_at: new Date().toISOString(),
-      })
-      if (writeError) throw writeError
+      const importLegacy = !!local && (!cloud || newerLocalSettings(local, data?.updated_at ?? '1970-01-01T00:00:00.000Z'))
+      const loaded = cloud
+        ? importLegacy ? mergeStates(local!, cloud, newerLocalSettings(local!, data?.updated_at ?? '1970-01-01T00:00:00.000Z')) : cloud
+        : local ?? normalize(state) ?? originalState
+      setState(loaded)
+      latestState.current = loaded
+      if (!cloud || importLegacy) {
+        const { error: writeError } = await client.from('lean_user_data').upsert({
+          user_id: session.user.id,
+          data: loaded,
+          updated_at: new Date().toISOString(),
+        })
+        if (writeError) throw writeError
+      }
       if (canceled) return
-      setSyncReady(true)
+      lastSavedJson.current = JSON.stringify(loaded)
+      try {
+        window.localStorage.removeItem('lean-data')
+        window.localStorage.removeItem('lean-data-updated-at')
+      } catch { /* The cloud copy is already saved; blocked browser storage is fine. */ }
+      setReadyUserId(session.user.id)
       setStatus('synced')
     })().catch((reason: unknown) => {
       if (canceled) return
       const message = reason instanceof Error ? reason.message : 'Could not sync your LEAN data.'
       setError(message)
       setStatus(navigator.onLine ? 'error' : 'offline')
-      // Local logging remains available; a later online event or retry will try again.
     })
 
     return () => { canceled = true }
   // The first reconciliation should run once per signed-in account.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.user.id, retry])
+  }, [session?.user.id, loadRetry])
 
   useEffect(() => {
-    if (!session || !supabase || !syncReady) return
+    if (!session || !supabase || readyUserId !== session.user.id) return
     const client = supabase
     let canceled = false
     const timer = window.setTimeout(() => {
-      if (busy.current) return
-      busy.current = true
       setStatus('syncing')
       setError('')
-      void (async () => {
+      saveQueue.current = saveQueue.current.catch(() => undefined).then(async () => {
+        if (canceled) return
+        const snapshot = latestState.current
+        const serialized = JSON.stringify(snapshot)
         const { error: writeError } = await client.from('lean_user_data').upsert({
           user_id: session.user.id,
-          data: state,
+          data: snapshot,
           updated_at: new Date().toISOString(),
         })
+        if (writeError) throw writeError
         if (canceled) return
-        if (writeError) {
-          setError(writeError.message)
-          setStatus(navigator.onLine ? 'error' : 'offline')
-        } else {
-          setStatus('synced')
-        }
-      })().catch((reason: unknown) => {
+        lastSavedJson.current = serialized
+        if (JSON.stringify(latestState.current) === serialized) setStatus('synced')
+      }).catch((reason: unknown) => {
         if (!canceled) {
-          setError(reason instanceof Error ? reason.message : 'Could not sync your LEAN data.')
+          setError(reason instanceof Error ? reason.message : 'Could not save your LEAN data to Supabase.')
           setStatus(navigator.onLine ? 'error' : 'offline')
         }
-      }).finally(() => { busy.current = false })
-    }, 700)
+      })
+    }, 350)
     return () => { canceled = true; window.clearTimeout(timer) }
-  }, [state, session?.user.id, syncReady, retry])
+  }, [state, session?.user.id, readyUserId, saveRetry])
 
   useEffect(() => {
-    const reconnect = () => setRetry(value => value + 1)
+    if (!session || !supabase || readyUserId !== session.user.id) return
+    const client = supabase
+    let canceled = false
+    const refreshFromCloud = async () => {
+      if (document.visibilityState === 'hidden' || JSON.stringify(latestState.current) !== lastSavedJson.current) return
+      const { data, error: readError } = await client.from('lean_user_data').select('data').eq('user_id', session.user.id).maybeSingle()
+      if (canceled || readError || !data?.data) return
+      const remote = normalize(data.data)
+      if (!remote) return
+      const serialized = JSON.stringify(remote)
+      if (serialized === lastSavedJson.current || JSON.stringify(latestState.current) !== lastSavedJson.current) return
+      latestState.current = remote
+      lastSavedJson.current = serialized
+      setState(remote)
+      setStatus('synced')
+    }
+    const onVisible = () => { if (document.visibilityState === 'visible') void refreshFromCloud() }
+    window.addEventListener('focus', onVisible)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { canceled = true; window.removeEventListener('focus', onVisible); document.removeEventListener('visibilitychange', onVisible) }
+  }, [session?.user.id, readyUserId])
+
+  useEffect(() => {
+    const reconnect = () => {
+      if (session && readyUserId === session.user.id) setSaveRetry(value => value + 1)
+      else setLoadRetry(value => value + 1)
+    }
     window.addEventListener('online', reconnect)
     return () => window.removeEventListener('online', reconnect)
-  }, [])
+  }, [session?.user.id, readyUserId])
 
   const signIn = useCallback(async (email: string, password: string): Promise<AuthResult> => {
     if (!supabase) return { error: 'Add the Supabase project values to enable cloud sync.' }
@@ -277,6 +317,9 @@ export function useLeanSync(state: LeanState, setState: (value: LeanState) => vo
     signIn,
     signUp,
     signOut,
-    retrySync: () => setRetry(value => value + 1),
+    retrySync: () => {
+      if (session && readyUserId === session.user.id) setSaveRetry(value => value + 1)
+      else setLoadRetry(value => value + 1)
+    },
   }
 }

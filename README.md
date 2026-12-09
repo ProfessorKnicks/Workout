@@ -1,6 +1,6 @@
 # LEAN
 
-A personal, mobile-first fitness and nutrition PWA. A Supabase account is required to open LEAN. Signed-in users can access their private data on multiple devices, with local saves for offline use.
+A personal, mobile-first fitness and nutrition PWA. A Supabase account and internet connection are required to open LEAN data. Signed-in users can access the same private data on multiple devices.
 
 ## Run it locally
 
@@ -34,7 +34,7 @@ If your default branch is not `main`, update the branch under `on.push.branches`
 5. In Supabase **Authentication → URL Configuration**, set the Site URL to `https://professorknicks.github.io/Workout/` and add that URL plus `http://localhost:5173/**` to the allowed redirect URLs.
 6. Re-run the Pages workflow. Create an account from LEAN’s sign-in screen and use that same email/password on each device.
 
-Signing in is required to open the dashboard. A previously signed-in device can continue using its saved session offline. Changes save locally first and sync when a connection returns. When first connecting, LEAN merges local and cloud day logs; if a date has conflicting entries it keeps both meal entries, the larger water count, and completed workout status. Goals and schedules use the more recently changed copy. The browser keeps a local copy, and the JSON backup remains available.
+Signing in and an internet connection are required to open the dashboard and load LEAN data. The Supabase row is the source of truth. On a successful save, LEAN removes the legacy `lean-data` browser cache; it only reads that cache during the one-time transition from the previous local-save version. If a cloud row already exists, it stays authoritative unless the old cache has newer unsynced changes, which are merged once and uploaded. JSON backup and restore remain available.
 
 ## What’s included
 
@@ -50,12 +50,12 @@ Signing in is required to open the dashboard. A previously signed-in device can 
 - Workout plans are saved with the signed-in user’s Supabase data. Checklist entries start from the recommendation and save actual lifting sets/reps or cardio distance/time.
 - Body-weight history and a 14-day trend chart, plus a recent workout consistency view.
 - Editable daily nutrition targets, JSON backup download, and backup restore.
-- Offline app shell through a service worker and install metadata.
+- Install metadata and a cached app shell; personal data requires an internet connection and is not available offline.
 
 The default targets are 2,450 kcal, 170 g protein, 290 g carbs, and 68 g fat. Workout schedule starts with the requested Monday–Sunday plan. Daily body weight, food library items, saved meals, meal plans, meal logs, workout plans, and actual workout checkoffs are included in the signed-in user’s Supabase JSON data row and are restored when they sign in again. The added nutrition data uses the existing private JSON row, so no additional Supabase table or SQL migration is required.
 
 ## Personal data and Apple Health
 
-LEAN stores each signed-in user’s plans, workout logs (including actual lifting/cardio results), daily weights, meals, and settings in that user’s private Supabase JSON row. A local copy supports offline use and syncs when the connection returns. Browser storage can still be cleared, so use **Settings → Download backup** for an extra JSON copy and **Restore from backup** to bring it back. Keep backup files private because they contain your personal entries.
+LEAN stores each signed-in user’s plans, workout logs (including actual lifting/cardio results), daily weights, meals, food library, and settings in that user’s private Supabase JSON row. The browser keeps the Supabase sign-in session so you stay signed in, but it does not retain LEAN records after the legacy cache is migrated and cleared. Use **Profile → Settings → Download backup** for a portable JSON copy and **Restore from backup** to upload one. Keep backup files private because they contain your personal entries.
 
 Direct Apple Health/HealthKit integration is unavailable to a standard web app. LEAN does not simulate that connection; enter measurements manually.
