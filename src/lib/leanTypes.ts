@@ -73,6 +73,7 @@ export type WorkoutLog = {
   completedAt: string
   isComplete: boolean
 }
+export type TodoItem = { id: string; text: string }
 export type DayLog = {
   meals: Meal[]
   water: number
@@ -81,6 +82,7 @@ export type DayLog = {
   workoutDone: boolean
   workoutLogs: WorkoutLog[]
   workoutLogClears: Record<string, string>
+  todoChecks: Record<string, boolean>
 }
 export type State = {
   goals: Macro
@@ -94,5 +96,6 @@ export type State = {
   mealPlanSchedules: MealPlanSchedule[]
   nutritionStarterSeeded?: boolean
   nutritionWeekendSeeded?: boolean
+  todoItems: TodoItem[]
   days: Record<string, DayLog>
 }

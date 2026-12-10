@@ -20,9 +20,10 @@ const originalState: LeanState = {
   mealPlanSchedules: [],
   nutritionStarterSeeded: false,
   nutritionWeekendSeeded: false,
+  todoItems: [],
   days: {},
 }
-const emptyDay = (): DayLog => ({ meals: [], water: 0, waterUnit: 'oz', weight: null, workoutDone: false, workoutLogs: [], workoutLogClears: {} })
+const emptyDay = (): DayLog => ({ meals: [], water: 0, waterUnit: 'oz', weight: null, workoutDone: false, workoutLogs: [], workoutLogClears: {}, todoChecks: {} })
 
 function normalize(value: unknown): LeanState | null {
   if (!value || typeof value !== 'object') return null
@@ -50,6 +51,7 @@ function normalize(value: unknown): LeanState | null {
       waterUnit: 'oz',
       workoutLogs: Array.isArray(day.workoutLogs) ? day.workoutLogs : [],
       workoutLogClears: day.workoutLogClears && typeof day.workoutLogClears === 'object' ? day.workoutLogClears : {},
+      todoChecks: day.todoChecks && typeof day.todoChecks === 'object' ? day.todoChecks : {},
     }
   }
   return {
@@ -64,6 +66,7 @@ function normalize(value: unknown): LeanState | null {
     mealPlanSchedules: Array.isArray(candidate.mealPlanSchedules) ? candidate.mealPlanSchedules.filter(item => item && typeof item.planId === 'string' && Array.isArray(item.weekdays) && typeof item.startDate === 'string' && typeof item.endDate === 'string') : [],
     nutritionStarterSeeded: candidate.nutritionStarterSeeded === true,
     nutritionWeekendSeeded: candidate.nutritionWeekendSeeded === true,
+    todoItems: Array.isArray(candidate.todoItems) ? candidate.todoItems.filter(item => item && typeof item.id === 'string' && typeof item.text === 'string') : [],
     days,
   }
 }
@@ -114,6 +117,7 @@ function mergeStates(local: LeanState, cloud: LeanState, localWinsSettings: bool
       workoutDone,
       workoutLogs,
       workoutLogClears: cleared,
+      todoChecks: { ...cloudDay.todoChecks, ...localDay.todoChecks },
     }
   }
   return {
@@ -128,6 +132,7 @@ function mergeStates(local: LeanState, cloud: LeanState, localWinsSettings: bool
     mealPlanSchedules: settings.mealPlanSchedules,
     nutritionStarterSeeded: settings.nutritionStarterSeeded,
     nutritionWeekendSeeded: settings.nutritionWeekendSeeded,
+    todoItems: localWinsSettings ? local.todoItems : cloud.todoItems,
     days,
   }
 }

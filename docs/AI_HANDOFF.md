@@ -8,7 +8,7 @@ LEAN is a personal, mobile-first fitness and nutrition PWA built with React, Typ
 
 ## Development state
 
-The source includes the requested main workflows: Today, Calendar, grouped Fitness (Food/Workouts/Progress), Profile/Settings; reusable food/workout plans; meal schedules; daily workout checklists with actual values; weight and water logging; cloud sync; and JSON backup/restore. Git history runs through the fitness grouping commit. No active coding task, uncommitted source change, or approved next feature was established by this docs request. The production Supabase configuration and the latest remote deployment are not verifiable from the repository.
+The source includes the requested main workflows: Today, Calendar, grouped Fitness (Food/Workouts/Progress), Profile/Settings; a reusable daily to-do list with per-date completion; reusable food/workout plans; meal schedules; daily workout checklists with actual values; weight and water logging; cloud sync; and JSON backup/restore. The to-do definitions and checks live in the existing per-user JSON row, with defaults for older data. The to-do feature is a subsequent local change until committed. The production Supabase configuration and the latest remote deployment are not verifiable from the repository.
 
 ## How to continue
 
@@ -25,7 +25,7 @@ The source includes the requested main workflows: Today, Calendar, grouped Fitne
 
 ## First files to inspect
 
-1. `src/App.tsx` — main section state, Today/Profile/Settings, current-date behavior, water/weight, backup restore.
+1. `src/App.tsx` — main section state, Today/to-do list/Profile/Settings, current-date behavior, water/weight, backup restore.
 2. `src/hooks/useLeanSync.ts` — auth, cloud load/save, state normalization, one-time migration, conflict handling.
 3. `src/lib/leanTypes.ts` — persisted data structures.
 4. `src/lib/supabase.ts` and `supabase/migrations/20261208025350_lean_user_data.sql` — public client setup, table and RLS.

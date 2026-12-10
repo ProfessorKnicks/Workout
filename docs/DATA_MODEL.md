@@ -23,11 +23,14 @@ type State = {
   savedMeals: SavedMeal[]
   mealPlans: MealPlan[]
   mealPlanSchedules: MealPlanSchedule[]
+  todoItems: TodoItem[]
   nutritionStarterSeeded?: boolean
   nutritionWeekendSeeded?: boolean
   days: Record<string, DayLog> // local date key YYYY-MM-DD
 }
 ```
+
+`TodoItem` is `{ id: string; text: string }`. These task definitions are reused daily. Each `DayLog.todoChecks` maps task IDs to completion booleans, so checking a task on one date does not check it on another.
 
 ### Nutrition
 
@@ -52,7 +55,7 @@ Meal plan slots snapshot meals so a plan can retain its own state if source libr
 
 ### Daily log
 
-`DayLog` holds daily meals, water amount and optional `waterUnit: 'oz'`, body weight or `null`, legacy/simple `workoutDone`, detailed workout logs, and clear timestamps used to resolve log removals. Water is normalized to ounces; legacy values without the unit marker are treated as 8 oz per old glass.
+`DayLog` holds daily meals, water amount and optional `waterUnit: 'oz'`, body weight or `null`, legacy/simple `workoutDone`, detailed workout logs, clear timestamps used to resolve log removals, and `todoChecks: Record<string, boolean>`. Water is normalized to ounces; legacy values without the unit marker are treated as 8 oz per old glass.
 
 ## Relationships
 
@@ -63,7 +66,8 @@ lean_user_data.data (JSON document)
   ├── foodLibrary ─── savedMeals ─── ingredient snapshots
   ├── mealPlans ─── slots ─── saved meal snapshots
   ├── mealPlanSchedules ─── mealPlans by planId/date/weekdays
-  └── days[YYYY-MM-DD] ─── meals, water, weight, workoutLogs
+  ├── todoItems ─── task definitions reused across dates
+  └── days[YYYY-MM-DD] ─── meals, water, weight, workoutLogs, todoChecks
 ```
 
 IDs are client-generated UUID-based strings (`crypto.randomUUID()`); weekday values differ by context only in whether UI labels are Sunday-first or the model's Monday-zero schedule. Check the specific helper when converting dates.
@@ -82,7 +86,7 @@ IDs are client-generated UUID-based strings (`crypto.randomUUID()`); weekday val
     "schedule": ["..."],
     "workoutPlans": [], "activePlanIds": [], "activePlanId": null,
     "foodLibrary": [], "savedMeals": [], "mealPlans": [],
-    "mealPlanSchedules": [], "days": { "2026-12-09": { "meals": [], "water": 0, "waterUnit": "oz", "weight": null, "workoutDone": false, "workoutLogs": [], "workoutLogClears": {} } }
+    "mealPlanSchedules": [], "todoItems": [], "days": { "2026-12-09": { "meals": [], "water": 0, "waterUnit": "oz", "weight": null, "workoutDone": false, "workoutLogs": [], "workoutLogClears": {}, "todoChecks": {} } }
   },
   "updated_at": "<database timestamp>"
 }

@@ -42,6 +42,8 @@ Food and workout screens receive state plus a state setter from `App`; edits the
 
 `State` in `src/lib/leanTypes.ts` is the canonical app data shape. One row per authenticated user in `public.lean_user_data` contains the whole state as JSONB. `useLeanSync` loads via `select`, normalizes/migrates old shapes, and upserts changes after a 350 ms debounce. It serializes writes through a promise queue. Focus and visibility events can refresh a clean in-memory state from Supabase; there is no Supabase Realtime subscription.
 
+The reusable `todoItems` list and each date's `DayLog.todoChecks` are part of this same JSON document; no separate table is needed.
+
 Supabase Auth persists the session in browser storage. LEAN records are cloud-only after transition: the old `lean-data` and `lean-data-updated-at` localStorage entries may be read for one-time migration and are cleared after successful cloud reconciliation. Errors/offline states gate access to records and offer retry; the app does not promise offline editing or queuing.
 
 ## Database and security

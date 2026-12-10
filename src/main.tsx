@@ -4,6 +4,7 @@ import App from './App'
 import './style.css'
 import './cloud.css'
 import './auth.css'
+import './todo.css'
 
 if ('serviceWorker' in navigator) window.addEventListener('load', async () => {
   try {

@@ -9,7 +9,7 @@ const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
 const calendarWeekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 type ActualValues = Pick<WorkoutLogExercise, 'actualSets' | 'actualReps' | 'actualDistanceMi' | 'actualDurationMin'>
 const dateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-const dayLog = (state: State, key: string): DayLog => state.days[key] ? { ...state.days[key], workoutLogs: state.days[key].workoutLogs ?? [], workoutLogClears: state.days[key].workoutLogClears ?? {} } : { meals: [], water: 0, waterUnit: 'oz', weight: null, workoutDone: false, workoutLogs: [], workoutLogClears: {} }
+const dayLog = (state: State, key: string): DayLog => state.days[key] ? { ...state.days[key], workoutLogs: state.days[key].workoutLogs ?? [], workoutLogClears: state.days[key].workoutLogClears ?? {}, todoChecks: state.days[key].todoChecks ?? {} } : { meals: [], water: 0, waterUnit: 'oz', weight: null, workoutDone: false, workoutLogs: [], workoutLogClears: {}, todoChecks: {} }
 const fmtCalendar = (value: number) => Number.isInteger(value) ? String(value) : value.toFixed(1)
 function slotTotals(slot: MealPlanSlot) {
   const servings = slot.servings || 1
