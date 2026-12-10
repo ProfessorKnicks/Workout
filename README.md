@@ -38,7 +38,7 @@ Signing in and an internet connection are required to open the dashboard and loa
 
 ## What’s included
 
-- Today dashboard with daily calories/macros, meals, workout completion, and water.
+- Today dashboard with daily calories/macros and icon-only Food, Water, and Workout shortcuts that open compact at-a-glance dialogs. Water is tracked in ounces toward a 64 oz goal and can go over the goal.
 - Food library with manually entered food items, serving sizes, macros, notes, and optional photos.
 - Reusable meals built from library foods, with nutrition totals calculated from ingredient quantities.
 - Daily meal plans assembled from saved meals. Apply a plan to any date; it creates planned snapshots that can be checked off as eaten, while planned entries stay separate from consumed nutrition totals.

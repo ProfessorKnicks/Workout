@@ -76,6 +76,7 @@ export type WorkoutLog = {
 export type DayLog = {
   meals: Meal[]
   water: number
+  waterUnit?: 'oz'
   weight: number | null
   workoutDone: boolean
   workoutLogs: WorkoutLog[]

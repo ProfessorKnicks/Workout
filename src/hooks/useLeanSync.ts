@@ -22,7 +22,7 @@ const originalState: LeanState = {
   nutritionWeekendSeeded: false,
   days: {},
 }
-const emptyDay = (): DayLog => ({ meals: [], water: 0, weight: null, workoutDone: false, workoutLogs: [], workoutLogClears: {} })
+const emptyDay = (): DayLog => ({ meals: [], water: 0, waterUnit: 'oz', weight: null, workoutDone: false, workoutLogs: [], workoutLogClears: {} })
 
 function normalize(value: unknown): LeanState | null {
   if (!value || typeof value !== 'object') return null
@@ -46,6 +46,8 @@ function normalize(value: unknown): LeanState | null {
       ...emptyDay(),
       ...day,
       meals: Array.isArray(day.meals) ? day.meals : [],
+      water: Math.max(0, Number(day.water) || 0) * (day.waterUnit === 'oz' ? 1 : 8),
+      waterUnit: 'oz',
       workoutLogs: Array.isArray(day.workoutLogs) ? day.workoutLogs : [],
       workoutLogClears: day.workoutLogClears && typeof day.workoutLogClears === 'object' ? day.workoutLogClears : {},
     }
@@ -64,6 +66,12 @@ function normalize(value: unknown): LeanState | null {
     nutritionWeekendSeeded: candidate.nutritionWeekendSeeded === true,
     days,
   }
+}
+
+function hasLegacyWater(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false
+  const days = (value as Partial<LeanState>).days
+  return !!days && typeof days === 'object' && Object.values(days).some(day => !!day && typeof day === 'object' && (day as Partial<DayLog>).waterUnit !== 'oz')
 }
 
 function mergeStates(local: LeanState, cloud: LeanState, localWinsSettings: boolean): LeanState {
@@ -101,6 +109,7 @@ function mergeStates(local: LeanState, cloud: LeanState, localWinsSettings: bool
     days[key] = {
       meals: [...meals.values()],
       water: Math.max(localDay.water, cloudDay.water),
+      waterUnit: 'oz',
       weight: localDay.weight ?? cloudDay.weight,
       workoutDone,
       workoutLogs,
@@ -188,12 +197,13 @@ export function useLeanSync(state: LeanState, setState: (value: LeanState) => vo
       const local = normalize(JSON.parse(legacyRaw ?? 'null'))
       const cloud = normalize(data?.data)
       const importLegacy = !!local && (!cloud || newerLocalSettings(local, data?.updated_at ?? '1970-01-01T00:00:00.000Z'))
+      const migrateCloudWater = !!cloud && hasLegacyWater(data?.data)
       const loaded = cloud
         ? importLegacy ? mergeStates(local!, cloud, newerLocalSettings(local!, data?.updated_at ?? '1970-01-01T00:00:00.000Z')) : cloud
         : local ?? normalize(state) ?? originalState
       setState(loaded)
       latestState.current = loaded
-      if (!cloud || importLegacy) {
+      if (!cloud || importLegacy || migrateCloudWater) {
         const { error: writeError } = await client.from('lean_user_data').upsert({
           user_id: session.user.id,
           data: loaded,
