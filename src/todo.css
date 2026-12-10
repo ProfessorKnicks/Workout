@@ -1,10 +1,9 @@
-.daily-todo-card{width:100%;max-width:720px;margin:0 0 24px;padding:20px 22px}
+.daily-todo-card{width:100%;max-width:720px;margin:20px 0 24px;padding:20px 22px}
 .daily-todo-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:9px}
-.daily-todo-heading .eyebrow{margin:0 0 5px}
 .daily-todo-heading h2{margin:0;color:#454a3e;font:600 17px var(--serif);letter-spacing:-.3px}
 .daily-todo-mode{min-height:34px;padding:6px 9px;border-radius:9px}
 .daily-todo-mode:hover{background:#f1f3ec}
-.daily-todo-empty{margin:0;padding:13px 2px 3px;border-top:1px solid #f0efe9;color:#898a80;font-size:10px;line-height:1.55}
+.daily-todo-empty{margin:0;padding:13px 2px 3px;border-top:1px solid #f0efe9;color:#898a80;font-size:10px}
 .daily-todo-items{display:grid}
 .daily-todo-row{display:flex;align-items:center;gap:11px;min-height:48px;border-top:1px solid #f0efe9;color:#50564a;font-size:11px;line-height:1.45}
 .daily-todo-row>span{min-width:0;flex:1;overflow-wrap:anywhere}
@@ -12,11 +11,21 @@
 .daily-todo-check,.daily-todo-remove,.daily-todo-add-mark{display:grid;place-items:center;flex:none;width:21px;height:21px;padding:0;border:1px solid #d8dbd0;border-radius:7px;background:#fffefa;color:transparent}
 .daily-todo-check[aria-checked=true]{border-color:#7d8a69;background:#7d8a69;color:white}
 .daily-todo-remove{border-color:#ead9d4;background:#fbf4f2;color:#a66a5e}
-.daily-todo-add-form{display:flex;align-items:center;gap:9px;min-height:48px;border-top:1px solid #f0efe9}
-.daily-todo-add-mark{border-style:dashed;color:#748164}
-.daily-todo-add-form input{min-width:0;flex:1;height:36px;border:1px solid #e6e7df;border-radius:8px;background:#fffefa;padding:7px 10px;color:#4d5348;font-size:11px;outline-color:#879473}
-.daily-todo-add-button{display:flex;align-items:center;gap:7px;width:100%;min-height:40px;padding:8px 0 0;border:0;border-top:1px solid #f0efe9;background:transparent;color:#6c795b;text-align:left;font-size:10px;font-weight:650}
-.daily-todo-add-button:hover{color:#4f6141}
-.daily-todo-add-button:disabled{color:#a8aa9f;cursor:default}
-.daily-todo-add-form .text-link:disabled{color:#b0b1a7;cursor:default}
-@media(max-width:720px){.daily-todo-card{max-width:none;margin-bottom:19px;padding:18px 16px}.daily-todo-row{min-height:50px}.daily-todo-heading h2{font-size:16px}}
+.daily-todo-add-form{display:flex;align-items:center;gap:10px;min-height:52px;border-top:1px solid #f0efe9}
+.daily-todo-add-mark{border-style:dashed}
+.daily-todo-add-form input{min-width:0;flex:1;height:38px;border:1px solid #e6e7df;border-radius:8px;background:#fffefa;padding:7px 10px;color:#4d5348;font-size:11px;outline-color:#879473}
+.daily-todo-row-save{display:grid;place-items:center;flex:none;width:34px;height:34px;border:0;border-radius:9px;background:#edf0e8;color:#627151}
+.daily-todo-row-save:hover{background:#e1e8d8}
+.daily-todo-row-save:disabled{background:#f1f1ed;color:#b4b6ac;cursor:default}
+.daily-todo-dialog-backdrop{position:fixed;z-index:110;inset:0;display:grid;place-items:center;padding:18px;background:#282d2378;backdrop-filter:blur(4px)}
+.daily-todo-dialog{width:min(500px,100%);max-height:min(78dvh,620px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #edede6;border-radius:19px;background:#fbfaf7;box-shadow:0 22px 70px #0003}
+.daily-todo-dialog-head{display:grid;grid-template-columns:38px 1fr 38px;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid #eeeee8}
+.daily-todo-dialog-head h2{margin:0;text-align:center;color:#454a3e;font:600 17px var(--serif)}
+.daily-todo-dialog-head .icon-button{width:36px;height:36px}
+.daily-todo-dialog-head .daily-todo-save{border-color:#dfe4d7;background:#edf0e8;color:#627151}
+.daily-todo-dialog-body{overflow-y:auto;padding:5px 20px 15px;overscroll-behavior:contain}
+.daily-todo-dialog-body .daily-todo-row:first-child,.daily-todo-dialog-body .daily-todo-add-form:first-child{border-top:0}
+.daily-todo-dialog-body .daily-todo-row{min-height:50px}
+.daily-todo-dialog-body .daily-todo-add-form input{border-color:transparent;background:transparent}
+.daily-todo-dialog-body .daily-todo-add-form input:focus{border-color:#e6e7df;background:#fffefa}
+@media(max-width:720px){.daily-todo-card{max-width:none;margin:19px 0 19px;padding:18px 16px}.daily-todo-row{min-height:50px}.daily-todo-heading h2{font-size:16px}.daily-todo-dialog-backdrop{align-items:end;padding:0}.daily-todo-dialog{width:100%;max-height:82dvh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}.daily-todo-dialog-head{padding:14px 17px}.daily-todo-dialog-body{padding:5px 17px 18px}}
