@@ -3,3 +3,4 @@
 .delete-account-modal .danger-button{min-height:37px;min-width:92px;white-space:nowrap;flex:0 0 auto}
 .profile-topbar{display:none}
 @media(max-width:720px){.profile-topbar{display:flex;height:auto;min-height:54px;justify-content:flex-start;border:0}}
+.profile-edit-back{margin:0 0 18px;padding:2px 0}
