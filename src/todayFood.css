@@ -7,8 +7,8 @@
 .today-meal-items-field textarea{width:100%;resize:vertical;border:1px solid #e7e7df;border-radius:8px;padding:10px 11px;background:#fff;color:#3a3b34;font:400 11px 'DM Sans',sans-serif;outline-color:#8d9a7b}
 .today-meal-editor .modal-actions{margin-top:12px}
 @media(max-width:720px){.today-meal-edit{opacity:1}.today-meal-editor{padding:20px}}
-.popup-meal-list .meal-row-button{width:100%;display:flex;align-items:center;gap:14px;padding:10px 8px;text-align:left;color:inherit;cursor:pointer;appearance:none;-webkit-appearance:none;border:1px solid transparent;border-bottom:1px solid #eeeee8;border-radius:10px;background:transparent;transition:background .16s ease,border-color .16s ease,transform .16s ease}
-.popup-meal-list .meal-row-button:hover{background:#f2f4ed;border-color:#e5e9dc}
+.popup-meal-list .meal-row-button{width:100%;display:flex;align-items:center;gap:14px;padding:10px 12px;text-align:left;color:inherit;cursor:pointer;appearance:none;-webkit-appearance:none;border:1px solid #e7e9df;border-radius:11px;background:#fffefa;box-shadow:0 2px 7px #353a2908;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+.popup-meal-list .meal-row-button:hover{background:#f2f4ed;border-color:#d8dfcc;box-shadow:0 3px 10px #353a2912}
 .popup-meal-list .meal-row-button:active{transform:scale(.99)}
 .popup-meal-list .meal-row-button:focus-visible{outline:2px solid #879473;outline-offset:2px}
 .meal-row-button .meal-meta-action{padding:2px 0}
