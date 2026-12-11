@@ -17,6 +17,8 @@
 |---|---|---|
 | `src/main.tsx` | React entry, CSS imports, service-worker registration. | Startup/PWA registration. |
 | `src/App.tsx` | Top-level data state, nav, Today greeting and Daily List, Calendar/Fitness/Profile/Settings, weight/water, backup. | Dashboard, navigation, daily list, account/settings UX. |
+| `src/ProfileSection.tsx` | Profile home, profile editing, nutrition goals, account security settings, email MFA and account deletion confirmation. | User-facing Profile and Settings flows. |
+| `src/profile.css` | Responsive profile, edit-profile, account-settings and destructive-action styling. | Profile layouts on desktop and phone. |
 | `src/todo.css` | Daily checklist component styles and responsive behavior. | To-do list appearance. |
 | `src/todayFood.css` | Today food-row edit affordances and food entry editor dialog styles. | Today food editing appearance. |
 | `src/FoodStudio.tsx` | Food library, saved meals, meal plans, schedules, journal and image picker. | Nutrition feature behavior. |
@@ -38,6 +40,7 @@
 | `src/workout.css` | Workout planner/checklist/calendar styles. |
 | `src/cloud.css` | Sync status and cloud settings styles. |
 | `src/auth.css` | Sign-in, setup, and data unavailable screens. |
+| `supabase/functions/delete-account/index.ts` | Authenticated account deletion using server-side Supabase admin credentials. |
 | `public/sw.js` | Service worker cache and offline shell fallback. |
 | `public/manifest.webmanifest` | Install metadata and theme colors. |
 | `public/leaf.svg` | App icon. |

@@ -34,7 +34,7 @@ supabase/migrations/     SQL schema and RLS migration
 
 ## Application flow
 
-`src/main.tsx` loads the React app, global styles, and service worker. `App.tsx` owns the top-level data state and section state. The primary sections are Today, Calendar, Fitness, and Profile. Fitness switches among Food, Workouts, and Progress; Profile switches between Profile and Settings. Navigation is button-driven state and resets the selected date to the current date on section changes. There is no router dependency or URL route state.
+`src/main.tsx` loads the React app, global styles, and service worker. `App.tsx` owns the top-level data state and section state. The primary sections are Today, Calendar, Fitness, and Profile. Fitness switches among Food, Workouts, and Progress; Profile opens a compact home screen with Edit profile, Update Goals, Settings, and Sign out actions. Profile subpages are managed in `src/ProfileSection.tsx`. Navigation is button-driven state and resets the selected date to the current date on section changes. There is no router dependency or URL route state.
 
 Food and workout screens receive state plus a state setter from `App`; edits therefore update the shared state object. FoodStudio is lazy-loaded. The workout checklist is a dialog and the Today shortcuts open dialogs/sheets. Today includes a time-of-day greeting and a Daily List; its editor stages task additions/removals until the save check is pressed, and outside click, Escape, or the close control discards the draft. `useLeanSync` gates the main app until a signed-in user's record has been loaded successfully.
 
@@ -44,7 +44,7 @@ Food and workout screens receive state plus a state setter from `App`; edits the
 
 The reusable `todoItems` list and each date's `DayLog.todoChecks` are part of this same JSON document; no separate table is needed.
 
-Supabase Auth persists the session in browser storage. LEAN records are cloud-only after transition: the old `lean-data` and `lean-data-updated-at` localStorage entries may be read for one-time migration and are cleared after successful cloud reconciliation. Errors/offline states gate access to records and offer retry; the app does not promise offline editing or queuing.
+Supabase Auth persists the session in browser storage. LEAN records are cloud-only after transition: the old `lean-data` and `lean-data-updated-at` localStorage entries may be read for one-time migration and are cleared after successful cloud reconciliation. Errors/offline states gate access to records and offer retry; the app does not promise offline editing or queuing. Account profile name, phone number, and a resized profile photo are stored in Supabase Auth user metadata. Email changes challenge a verified Supabase phone MFA factor before requesting the email update. Account deletion uses the authenticated `supabase/functions/delete-account` Edge Function so the service-role key never reaches the browser.
 
 ## Database and security
 

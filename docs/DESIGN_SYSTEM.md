@@ -34,7 +34,7 @@ Additional chart, surface, and status colors are set directly in feature CSS; ke
 
 ## Navigation
 
-Primary nav: Today, Calendar, Fitness, Profile. On phone it is a fixed bottom bar with icons and labels. Fitness contains Food, Workouts, Progress sub-tabs. Profile has Profile and Settings tabs. Changing sections resets the selected date to the current date. Preserve these labels and navigation hierarchy unless the user explicitly changes it.
+Primary nav: Today, Calendar, Fitness, Profile. On phone it is a fixed bottom bar with icons and labels. Fitness contains Food, Workouts, Progress sub-tabs. Profile opens a minimal home screen with a centered avatar/name and Edit profile, Update Goals, Settings, and Sign out actions. Changing sections resets the selected date to the current date. Preserve these labels and navigation hierarchy unless the user explicitly changes it.
 
 ## Common components and interaction
 

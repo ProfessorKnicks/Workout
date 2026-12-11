@@ -42,6 +42,9 @@ Vite exposes `VITE_` variables to browser bundles. The Supabase publishable/anon
 - Check that the table has RLS enabled and policies restrict each operation to `auth.uid() = user_id`.
 - Configure Supabase Auth Site URL and allowed redirect URLs for local Vite and the deployed Pages URL.
 - Enable email/password sign-up as desired. If email confirmation is enabled, the user must confirm before signing in.
+- For phone-verified email changes, enable the Phone provider under Supabase Authentication → Providers and configure an SMS provider. The profile phone is expected in international E.164 format (for example, `+15551234567`). SMS providers may charge per message; phone MFA cannot send SMS until this provider is configured.
+- Deploy account deletion from a Supabase CLI session linked to this project: `supabase link --project-ref YOUR_PROJECT_REF`, then `supabase functions deploy delete-account`. The function verifies the signed-in user's JWT and uses `SUPABASE_SERVICE_ROLE_KEY` only in the Edge Function runtime; never add that secret to Vite variables or GitHub Pages. Account deletion cascades to the user's `lean_user_data` row.
+- Email updates follow the Supabase Auth email-confirmation settings, so the user may need to confirm the change from their inbox before the new address becomes active.
 - Never paste credentials into source files, logs, documentation, or commits.
 
 Remote configuration cannot be verified from the repository alone. Do not assume a migration was applied just because its file exists.
