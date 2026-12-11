@@ -9,6 +9,8 @@
 - Combined food/workout calendar with separate events and Sunday–Saturday calendar layout.
 - Profile/settings tabs, current-date reset on section change, JSON backup/restore.
 - Cloud-only ongoing data, water in ounces, phone-oriented dashboard shortcuts, grouped Fitness navigation.
+- Daily List with reusable tasks, per-date checkmarks, and a discardable edit dialog.
+- Today header cleanup with a simplified LEAN brand, hidden top-right date/settings controls, and local-time greeting.
 - GitHub Pages deployment workflow and app-shell PWA metadata/cache.
 
 ## Current milestone

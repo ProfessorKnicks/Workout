@@ -1,6 +1,6 @@
 # LEAN
 
-LEAN is a personal, mobile-first fitness and nutrition PWA. It combines a daily to-do checklist, food and water tracking, reusable meal and workout plans, workout checklists, body-weight progress, and calendar views. Signed-in users store their data in a private Supabase row so it follows them between devices.
+LEAN is a personal, mobile-first fitness and nutrition PWA. Today has a time-based greeting, daily nutrition summary, food/water/workout shortcuts, and an editable Daily List. The app also includes food and water tracking, reusable meal and workout plans, workout checklists, body-weight progress, and calendar views. Signed-in users store their data in a private Supabase row so it follows them between devices.
 
 ## Stack
 

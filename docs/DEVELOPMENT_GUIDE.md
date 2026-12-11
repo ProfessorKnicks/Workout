@@ -50,6 +50,8 @@ Remote configuration cannot be verified from the repository alone. Do not assume
 
 Before a code change, inspect `git status`, read relevant components and shared model/sync code, and identify data-compatibility implications. Run `npm run build` for a production compile when asked to verify or when implementation work warrants it. Manually exercise auth, saves, plan changes, dates, and restore flows against a safe test account when changing those flows. The repository currently lacks automated tests.
 
+When changing Today, check the morning/afternoon/evening greeting boundaries, confirm the date/settings controls remain hidden only on Today, and verify the Daily List dialog's save and discard paths. Daily task definitions are shared across dates, but completion maps are date-specific. This data is part of the existing JSONB row; no SQL migration is required for additions to the JSON document.
+
 For documentation-only work, inspect source claims and `git diff --check`; a build is generally unnecessary because no application code changed.
 
 ## Git workflow

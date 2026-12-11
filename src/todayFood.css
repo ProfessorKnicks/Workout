@@ -1,0 +1,9 @@
+.meal-meta-action{display:grid;flex:1;min-width:0;gap:4px;padding:7px 0;border:0;background:transparent;text-align:left;color:inherit}
+.meal-meta-action:hover b{color:var(--olive-dark)}
+.meal-meta-action:focus-visible{outline:2px solid #879473;outline-offset:3px;border-radius:4px}
+.today-meal-edit{display:grid;place-items:center;flex:none;width:30px;height:30px;border:0;border-radius:8px;background:#f3f4ef;color:#79836c;opacity:.75}
+.today-meal-edit:hover{background:#e8ecdf;opacity:1}
+.today-meal-editor{max-height:min(92dvh,760px);overflow-y:auto}
+.today-meal-items-field textarea{width:100%;resize:vertical;border:1px solid #e7e7df;border-radius:8px;padding:10px 11px;background:#fff;color:#3a3b34;font:400 11px 'DM Sans',sans-serif;outline-color:#8d9a7b}
+.today-meal-editor .modal-actions{margin-top:12px}
+@media(max-width:720px){.today-meal-edit{opacity:1}.today-meal-editor{padding:20px}}

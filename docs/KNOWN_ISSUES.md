@@ -13,6 +13,7 @@ This document separates observed limitations from unverified runtime problems. N
 - **HealthKit unavailable:** standard web app cannot directly access Apple HealthKit; user-entered data is supported.
 - **Fonts rely on Google Fonts availability:** external font loading is not cached explicitly; fallback sans-serif remains.
 - **Restore replaces state:** JSON restore has basic shape checks and defaults, but no merge/preview or account-switch confirmation flow was found. Use a private backup and ensure the intended account is signed in.
+- **Daily List task names are shared:** the same task definitions appear each day; only their completion state is date-specific. There is no per-weekday task template or schedule.
 
 ## Not verified from repository
 

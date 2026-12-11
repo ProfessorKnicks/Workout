@@ -32,6 +32,8 @@ type State = {
 
 `TodoItem` is `{ id: string; text: string }`. These task definitions are reused daily. Each `DayLog.todoChecks` maps task IDs to completion booleans, so checking a task on one date does not check it on another.
 
+The Daily List editor stages additions and removals in a UI draft. The app updates `State.todoItems` only when the save check is selected; closing the dialog, clicking outside it, or pressing Escape discards the draft.
+
 ### Nutrition
 
 - `FoodItem`: id/name, optional brand/image/notes, serving size and unit, category, macros.

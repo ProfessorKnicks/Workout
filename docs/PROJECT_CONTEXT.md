@@ -7,6 +7,7 @@ LEAN is a personal fitness and nutrition tracker for a person who wants one plac
 ## Goals and core functionality
 
 - Make today’s nutrition, hydration, and workout actions quick to review on a phone.
+- Show a concise time-based greeting and an editable Daily List whose checkmarks are recorded by date.
 - Track food entries, ingredient-based meals, reusable meal plans, recurring weekday/date-range schedules, and nutrition goals.
 - Create multiple reusable workout plans, combine plans on a day, and record actual workout results separately from recommendations.
 - Record water in ounces and body weight by date.
@@ -16,7 +17,7 @@ LEAN is a personal fitness and nutrition tracker for a person who wants one plac
 
 ## Current status
 
-The main app is implemented and deployed through GitHub Pages workflow configuration. Source currently includes email/password Supabase sign-up/sign-in, private cloud data loading and saving, nutrition and workout planning/logging, calendar, progress, profile/settings, and a cached PWA app shell. This documentation pass does not change app behavior. No feature branch or explicit in-progress implementation was evident from the inspected repository; the roadmap marks future ideas as recommendations unless supported by an explicit request.
+The main app is implemented and has GitHub Pages deployment configuration. Source includes email/password Supabase sign-up/sign-in, private cloud data loading and saving, nutrition and workout planning/logging, calendar, progress, profile/settings, a date-specific Daily List, and a cached PWA app shell. The inspected Git history includes the daily checklist and time-based greeting commits. No additional active app feature task is identified; roadmap recommendations are not approved commitments. Current production deployment and remote Supabase configuration cannot be verified from source alone.
 
 ## Intended user and experience
 

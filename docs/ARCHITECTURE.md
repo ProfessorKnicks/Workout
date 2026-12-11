@@ -13,7 +13,7 @@
 
 ```text
 src/
-  App.tsx                 Main navigation, dashboard, calendar wiring, profile/settings
+  App.tsx                 Main navigation, Today food editing/dashboard and Daily List, calendar, profile/settings
   FoodStudio.tsx          Food library, meal builder, meal plans, journal, image picker
   WorkoutPlanner.tsx      Workout calendar/plans/checklist dialog
   hooks/useLeanSync.ts    Auth session, row load/save, legacy migration, sync states
@@ -23,7 +23,7 @@ src/
   lib/mealPlanSchedules.ts Meal schedule date resolution helpers
   lib/dailyNutritionPlan.ts Starter daily plan data
   lib/weekendNutritionPlan.ts Starter weekend plan data
-  *.css                  Global, cloud/auth, food, workout styles
+  *.css                  Global, cloud/auth, food, workout, Daily List, and Today food editing styles
 public/
   sw.js                   App-shell cache service worker
   manifest.webmanifest    Install metadata
@@ -36,7 +36,7 @@ supabase/migrations/     SQL schema and RLS migration
 
 `src/main.tsx` loads the React app, global styles, and service worker. `App.tsx` owns the top-level data state and section state. The primary sections are Today, Calendar, Fitness, and Profile. Fitness switches among Food, Workouts, and Progress; Profile switches between Profile and Settings. Navigation is button-driven state and resets the selected date to the current date on section changes. There is no router dependency or URL route state.
 
-Food and workout screens receive state plus a state setter from `App`; edits therefore update the shared state object. FoodStudio is lazy-loaded. The workout checklist is a dialog and the Today shortcuts open dialogs/sheets. `useLeanSync` gates the main app until a signed-in user's record has been loaded successfully.
+Food and workout screens receive state plus a state setter from `App`; edits therefore update the shared state object. FoodStudio is lazy-loaded. The workout checklist is a dialog and the Today shortcuts open dialogs/sheets. Today includes a time-of-day greeting and a Daily List; its editor stages task additions/removals until the save check is pressed, and outside click, Escape, or the close control discards the draft. `useLeanSync` gates the main app until a signed-in user's record has been loaded successfully.
 
 ## State and persistence
 

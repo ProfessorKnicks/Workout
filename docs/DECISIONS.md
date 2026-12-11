@@ -14,6 +14,8 @@ This record uses source and Git history. Reasons are stated only where the reque
 | Section date reset and account area | Section changes return the selected date to current date; profile includes Profile/Settings tabs. | `16f7309 Reset section dates and add profile settings tabs`. |
 | Water unit | Water tracked in ounces, 64 oz target, can exceed goal; old unmarked glass values migrate at 8 oz each. | `4358b2e Simplify phone dashboard and track water in ounces`, sync normalization and UI. |
 | Phone navigation | Four bottom items: Today, Calendar, Fitness, Profile; Fitness groups Food, Workouts, Progress. | `0775f4e Group fitness sections in bottom navigation`. |
+| Daily task list | Keep reusable task definitions in account state and store checked status by date; editing uses an isolated draft so closing the dialog discards changes. | `4cb5a81 Add daily checklist`, `887e936 Improve daily checklist editing`; user asked for daily tasks and a modal edit flow with checkmark add/save controls. |
+| Today presentation | Use only the leaf mark and LEAN wordmark, hide date/settings at top right on Today, remove the promotional subtitle, and greet according to local morning/afternoon/evening time. | `2fcbd4a Add time-based dashboard greeting` and current `App.tsx`; requested as a phone-focused cleanup. |
 | No simulated Apple Health | Settings explain direct HealthKit access is unavailable to standard web apps. | Settings UI and user constraint. |
 
 ## Decisions to preserve unless the user redirects

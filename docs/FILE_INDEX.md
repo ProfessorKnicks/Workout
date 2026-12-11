@@ -16,8 +16,9 @@
 | Path | Purpose | Common changes |
 |---|---|---|
 | `src/main.tsx` | React entry, CSS imports, service-worker registration. | Startup/PWA registration. |
-| `src/App.tsx` | Top-level data state, nav, Today dashboard, Calendar/Fitness/Profile/Settings, weight/water, backup. | Dashboard, navigation, account/settings UX. |
+| `src/App.tsx` | Top-level data state, nav, Today greeting and Daily List, Calendar/Fitness/Profile/Settings, weight/water, backup. | Dashboard, navigation, daily list, account/settings UX. |
 | `src/todo.css` | Daily checklist component styles and responsive behavior. | To-do list appearance. |
+| `src/todayFood.css` | Today food-row edit affordances and food entry editor dialog styles. | Today food editing appearance. |
 | `src/FoodStudio.tsx` | Food library, saved meals, meal plans, schedules, journal and image picker. | Nutrition feature behavior. |
 | `src/WorkoutPlanner.tsx` | Workout calendar, plan/day/exercise editing, checklist dialog and actual logs. | Workout behavior. |
 | `src/hooks/useLeanSync.ts` | Supabase auth, load/save, normalization, migration, retries and focus refresh. | Persistence/auth/data compatibility. Review carefully before altering. |

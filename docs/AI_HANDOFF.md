@@ -8,7 +8,7 @@ LEAN is a personal, mobile-first fitness and nutrition PWA built with React, Typ
 
 ## Development state
 
-The source includes the requested main workflows: Today, Calendar, grouped Fitness (Food/Workouts/Progress), Profile/Settings; a reusable daily to-do list with per-date completion; reusable food/workout plans; meal schedules; daily workout checklists with actual values; weight and water logging; cloud sync; and JSON backup/restore. The to-do definitions and checks live in the existing per-user JSON row, with defaults for older data. The to-do feature is a subsequent local change until committed. The production Supabase configuration and the latest remote deployment are not verifiable from the repository.
+The source includes the requested main workflows: Today, Calendar, grouped Fitness (Food/Workouts/Progress), Profile/Settings; a reusable daily to-do list with per-date completion; reusable food/workout plans; meal schedules; daily workout checklists with actual values; weight and water logging; cloud sync; and JSON backup/restore. The to-do definitions and checks live in the existing per-user JSON row, with defaults for older data. Today shows only the LEAN mark/name in its brand, hides the top-right date/settings controls, uses a local-time greeting, and allows editing each date-specific food journal entry from the Food popup. That edit changes only the daily entry, not its saved Food Library item or reusable meal. Daily List editing uses a discardable dialog with remove controls and checkmark actions for new items. The production Supabase configuration and latest remote deployment are not verifiable from the repository.
 
 ## How to continue
 
@@ -17,7 +17,7 @@ The source includes the requested main workflows: Today, Calendar, grouped Fitne
 3. Keep scope personal; no backend/account system beyond Supabase, paid APIs, secrets in client code, or simulated HealthKit.
 4. Protect user data. Review `src/lib/leanTypes.ts` and `src/hooks/useLeanSync.ts` before editing persisted fields. Preserve normalization, legacy migrations, old backup imports, and existing logs.
 5. A plan is a recommendation; actual workout logs are historical records. Avoid silently recalculating history when editing plans.
-6. Keep the phone experience central: warm cream, olive, quick Today actions, dialogs, and four-item bottom nav.
+6. Keep the phone experience central: warm cream, olive, quick Today actions, the simple logo/name, time-based greeting, Daily List card, dialogs, and four-item bottom nav.
 7. Report sync as cloud-only and network-dependent. Do not say data is available offline or will queue while offline.
 8. Do not include `.env.local`, backup JSON, Supabase credentials, or personal data in commits or shared output. Only public client configuration names are documented.
 9. Build with `npm run build` when implementation work requires verification. There is no automated test script currently.
