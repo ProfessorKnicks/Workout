@@ -329,6 +329,12 @@ export function useLeanSync(state: LeanState, setState: (value: LeanState) => vo
     return error ? { error: error.message } : {}
   }, [])
 
+  const updateEmail = useCallback(async (email: string) => {
+    if (!supabase) return { error: 'Supabase is not configured.' }
+    const { error } = await supabase.auth.updateUser({ email })
+    return error ? { error: error.message } : { notice: 'A confirmation link was sent to your email.' }
+  }, [])
+
   const updatePassword = useCallback(async (currentPassword: string, newPassword: string) => {
     if (!supabase || !session?.user.email) return { error: 'You need to be signed in to change your password.' }
     const { error: authError } = await supabase.auth.signInWithPassword({ email: session.user.email, password: currentPassword })
@@ -336,31 +342,6 @@ export function useLeanSync(state: LeanState, setState: (value: LeanState) => vo
     const { error } = await supabase.auth.updateUser({ password: newPassword })
     return error ? { error: error.message } : { notice: 'Password updated.' }
   }, [session?.user.email])
-
-  const startEmailChange = useCallback(async (newEmail: string) => {
-    if (!supabase || !session) return { error: 'You need to be signed in to change your email.' }
-    const { data: factors, error: listError } = await supabase.auth.mfa.listFactors()
-    if (listError) return { error: listError.message }
-    let factorId = factors.phone.find(factor => factor.status === 'verified')?.id
-    if (!factorId) {
-      const phone = String(session.user.user_metadata?.phone_number ?? '').trim()
-      if (!phone) return { error: 'Add your phone number in Edit profile before changing your email.' }
-      const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'phone', phone, friendlyName: 'LEAN account security' })
-      if (error) return { error: error.message }
-      factorId = data.id
-    }
-    const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId })
-    if (challengeError) return { error: challengeError.message }
-    return { factorId, challengeId: challenge.id, newEmail }
-  }, [session])
-
-  const finishEmailChange = useCallback(async (newEmail: string, factorId: string, challengeId: string, code: string) => {
-    if (!supabase) return { error: 'Supabase is not configured.' }
-    const { error: verifyError } = await supabase.auth.mfa.verify({ factorId, challengeId, code })
-    if (verifyError) return { error: verifyError.message }
-    const { error } = await supabase.auth.updateUser({ email: newEmail })
-    return error ? { error: error.message } : { notice: 'Email change started. Check your inbox to confirm it.' }
-  }, [])
 
   const deleteAccount = useCallback(async () => {
     if (!supabase) return { error: 'Supabase is not configured.' }
@@ -380,9 +361,8 @@ export function useLeanSync(state: LeanState, setState: (value: LeanState) => vo
     signUp,
     signOut,
     updateProfile,
+    updateEmail,
     updatePassword,
-    startEmailChange,
-    finishEmailChange,
     deleteAccount,
     retrySync: () => {
       if (session && readyUserId === session.user.id) setSaveRetry(value => value + 1)

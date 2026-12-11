@@ -13,7 +13,7 @@ LEAN is a personal fitness and nutrition tracker for a person who wants one plac
 - Record water in ounces and body weight by date.
 - Review daily activity in weekly/monthly calendar views and review weight/workout consistency.
 - Keep the same personal data available on signed-in devices by storing it in Supabase.
-- Provide JSON backup and restore under Profile → Settings.
+- Keep tracking data in the user's signed-in Supabase account across devices.
 
 ## Current status
 

@@ -7,7 +7,7 @@
 - `lucide-react` supplies interface icons.
 - `@supabase/supabase-js` provides Supabase Auth and Postgres calls.
 - `gh-pages` supports the optional `npm run deploy` script. GitHub Actions Pages workflow is the configured deployment route.
-- Browser APIs used include localStorage for Supabase auth persistence and one-time legacy data migration, FileReader/canvas for image and backup handling, and Service Worker/Cache Storage for the app shell.
+- Browser APIs used include localStorage for Supabase auth persistence and one-time legacy data migration, canvas for profile image resizing, and Service Worker/Cache Storage for the app shell.
 
 ## Structure
 
@@ -44,7 +44,7 @@ Food and workout screens receive state plus a state setter from `App`; edits the
 
 The reusable `todoItems` list and each date's `DayLog.todoChecks` are part of this same JSON document; no separate table is needed.
 
-Supabase Auth persists the session in browser storage. LEAN records are cloud-only after transition: the old `lean-data` and `lean-data-updated-at` localStorage entries may be read for one-time migration and are cleared after successful cloud reconciliation. Errors/offline states gate access to records and offer retry; the app does not promise offline editing or queuing. Account profile name, phone number, and a resized profile photo are stored in Supabase Auth user metadata. Email changes challenge a verified Supabase phone MFA factor before requesting the email update. Account deletion uses the authenticated `supabase/functions/delete-account` Edge Function so the service-role key never reaches the browser.
+Supabase Auth persists the session in browser storage. LEAN records are cloud-only after transition: the old `lean-data` and `lean-data-updated-at` localStorage entries may be read for one-time migration and are cleared after successful cloud reconciliation. Errors/offline states gate access to records and offer retry; the app does not promise offline editing or queuing. Account profile name, phone number, and a resized profile photo are stored in Supabase Auth user metadata. Email changes use the standard Supabase confirmation email. Account deletion uses the authenticated `supabase/functions/delete-account` Edge Function so the service-role key never reaches the browser. In-app JSON backup controls are not currently exposed.
 
 ## Database and security
 

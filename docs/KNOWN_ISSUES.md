@@ -12,7 +12,6 @@ This document separates observed limitations from unverified runtime problems. N
 - **No automated test script:** `package.json` defines dev/build/preview/deploy but no `test` or lint command.
 - **HealthKit unavailable:** standard web app cannot directly access Apple HealthKit; user-entered data is supported.
 - **Fonts rely on Google Fonts availability:** external font loading is not cached explicitly; fallback sans-serif remains.
-- **Restore replaces state:** JSON restore has basic shape checks and defaults, but no merge/preview or account-switch confirmation flow was found. Use a private backup and ensure the intended account is signed in.
 - **Daily List task names are shared:** the same task definitions appear each day; only their completion state is date-specific. There is no per-weekday task template or schedule.
 
 ## Not verified from repository
@@ -25,5 +24,4 @@ This document separates observed limitations from unverified runtime problems. N
 ## Workarounds
 
 - For current cloud sync problems, reconnect and use the app's retry action; validate Supabase Auth, URL/key build configuration, table, and RLS settings.
-- Keep periodic JSON exports in a private location. Backups include personal data and possibly embedded meal images.
 - If a deployment looks stale, inspect the Actions run and service-worker cache/update behavior; do not delete user data to clear an app-shell cache.

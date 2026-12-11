@@ -16,8 +16,8 @@
 | Path | Purpose | Common changes |
 |---|---|---|
 | `src/main.tsx` | React entry, CSS imports, service-worker registration. | Startup/PWA registration. |
-| `src/App.tsx` | Top-level data state, nav, Today greeting and Daily List, Calendar/Fitness/Profile/Settings, weight/water, backup. | Dashboard, navigation, daily list, account/settings UX. |
-| `src/ProfileSection.tsx` | Profile home, profile editing, nutrition goals, account security settings, email MFA and account deletion confirmation. | User-facing Profile and Settings flows. |
+| `src/App.tsx` | Top-level data state, nav, Today greeting and Daily List, Calendar/Fitness/Profile/Settings, weight/water. | Dashboard, navigation, daily list, account/settings UX. |
+| `src/ProfileSection.tsx` | Profile home, profile editing, nutrition goals, password settings and account deletion confirmation. | User-facing Profile and Settings flows. |
 | `src/profile.css` | Responsive profile, edit-profile, account-settings and destructive-action styling. | Profile layouts on desktop and phone. |
 | `src/todo.css` | Daily checklist component styles and responsive behavior. | To-do list appearance. |
 | `src/todayFood.css` | Today food-row edit affordances and food entry editor dialog styles. | Today food editing appearance. |
@@ -61,7 +61,7 @@
 | `docs/ARCHITECTURE.md` | Runtime, files, state and integrations. |
 | `docs/FEATURES.md` | Status-oriented feature inventory. |
 | `docs/DESIGN_SYSTEM.md` | Colors, typography, layout, responsive patterns. |
-| `docs/DATA_MODEL.md` | Persisted types, database row, migration and backup. |
+| `docs/DATA_MODEL.md` | Persisted types, database row and migration. |
 | `docs/DEVELOPMENT_GUIDE.md` | Local setup, environment names, build, deployment and troubleshooting. |
 | `docs/DECISIONS.md` | Git/source-supported decisions and product constraints. |
 | `docs/ROADMAP.md` | Completed milestones, unknown commitments and recommendations. |
@@ -72,6 +72,6 @@
 - Add/change navigation or dashboard interactions: `src/App.tsx`, `src/style.css`.
 - Change food/meal planner: `src/FoodStudio.tsx`, `src/lib/leanTypes.ts`, `src/foodStudio.css`.
 - Change workout plans/calendar/checklist: `src/WorkoutPlanner.tsx`, `src/lib/workoutPlans.ts`, `src/lib/leanTypes.ts`, `src/workout.css`.
-- Change saved data shape/migration: `src/lib/leanTypes.ts`, `src/hooks/useLeanSync.ts`, backup logic in `src/App.tsx`, and `docs/DATA_MODEL.md`.
+- Change saved data shape/migration: `src/lib/leanTypes.ts`, `src/hooks/useLeanSync.ts`, and `docs/DATA_MODEL.md`.
 - Change Supabase table/RLS: add a migration under `supabase/migrations/`; review RLS and deploy carefully.
 - Change GitHub Pages/PWA behavior: `.github/workflows/deploy.yml`, `vite.config.ts`, `public/sw.js`, `public/manifest.webmanifest`.

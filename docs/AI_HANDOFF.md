@@ -8,14 +8,14 @@ LEAN is a personal, mobile-first fitness and nutrition PWA built with React, Typ
 
 ## Development state
 
-The source includes the requested main workflows: Today, Calendar, grouped Fitness (Food/Workouts/Progress), Profile; a reusable daily to-do list with per-date completion; reusable food/workout plans; meal schedules; daily workout checklists with actual values; weight and water logging; cloud sync; and JSON backup/restore. The to-do definitions and checks live in the existing per-user JSON row, with defaults for older data. Today shows only the LEAN mark/name in its brand, hides the top-right date/settings controls, uses a local-time greeting, and allows editing each date-specific food journal entry from the Food popup. That edit changes only the daily entry, not its saved Food Library item or reusable meal. Daily List editing uses a discardable dialog with remove controls and checkmark actions for new items. Profile has a compact home screen, profile editing, nutrition-goal editing, password/email security settings, and confirmed account deletion. Phone email verification needs an SMS provider configured in Supabase; deletion needs `supabase/functions/delete-account` deployed. The production Supabase configuration and latest remote deployment are not verifiable from the repository.
+The source includes the requested main workflows: Today, Calendar, grouped Fitness (Food/Workouts/Progress), Profile; a reusable daily to-do list with per-date completion; reusable food/workout plans; meal schedules; daily workout checklists with actual values; weight and water logging; and cloud sync. The to-do definitions and checks live in the existing per-user JSON row, with defaults for older data. Today shows only the LEAN mark/name in its brand, hides the top-right date/settings controls, uses a local-time greeting, and allows editing each date-specific food journal entry from the Food popup. That edit changes only the daily entry, not its saved Food Library item or reusable meal. Daily List editing uses a discardable dialog with remove controls and checkmark actions for new items. Profile has a compact home screen, profile editing, nutrition-goal editing, password changes, email confirmation through Supabase Auth, and confirmed account deletion. In-app JSON backup controls were removed because account data is stored in Supabase. Deletion needs `supabase/functions/delete-account` deployed. The production Supabase configuration and latest remote deployment are not verifiable from the repository.
 
 ## How to continue
 
 1. Read the documents named in the instruction at the top, then inspect `git status`, package scripts, and relevant source.
 2. Ask what the user wants next if there is no current task. Roadmap recommendations are suggestions, not authorization.
 3. Keep scope personal; no backend/account system beyond Supabase, paid APIs, secrets in client code, or simulated HealthKit.
-4. Protect user data. Review `src/lib/leanTypes.ts` and `src/hooks/useLeanSync.ts` before editing persisted fields. Preserve normalization, legacy migrations, old backup imports, and existing logs.
+4. Protect user data. Review `src/lib/leanTypes.ts` and `src/hooks/useLeanSync.ts` before editing persisted fields. Preserve normalization, legacy migrations, and existing logs.
 5. A plan is a recommendation; actual workout logs are historical records. Avoid silently recalculating history when editing plans.
 6. Keep the phone experience central: warm cream, olive, quick Today actions, the simple logo/name, time-based greeting, Daily List card, dialogs, four-item bottom nav, and compact profile screens.
 7. Report sync as cloud-only and network-dependent. Do not say data is available offline or will queue while offline.
@@ -25,7 +25,7 @@ The source includes the requested main workflows: Today, Calendar, grouped Fitne
 
 ## First files to inspect
 
-1. `src/App.tsx` — main section state, Today/to-do list/Profile/Settings, current-date behavior, water/weight, backup restore.
+1. `src/App.tsx` — main section state, Today/to-do list/Profile/Settings, current-date behavior, water and weight.
 2. `src/hooks/useLeanSync.ts` — auth, cloud load/save, state normalization, one-time migration, conflict handling.
 3. `src/lib/leanTypes.ts` — persisted data structures.
 4. `src/lib/supabase.ts` and `supabase/migrations/20261208025350_lean_user_data.sql` — public client setup, table and RLS.

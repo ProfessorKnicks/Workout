@@ -4,7 +4,7 @@
 
 LEAN stores a complete user's app `State` as one JSONB document in `public.lean_user_data`. The row's `user_id` is both primary key and a cascading foreign key to `auth.users`. RLS policies permit authenticated CRUD only when `auth.uid() = user_id`. `updated_at` is maintained by client upserts. There are no per-food or per-workout relational tables in the current migration.
 
-The browser may retain a Supabase Auth session. The prior `lean-data` local state is only read during one-time migration and then cleared on successful reconciliation. JSON backups are user-managed files, not automatic local persistence.
+The browser may retain a Supabase Auth session. The prior `lean-data` local state is only read during one-time migration and then cleared on successful reconciliation. The app no longer exposes JSON backup/restore controls; the signed-in user's Supabase row is the active data copy.
 
 ## TypeScript structures
 
@@ -76,7 +76,7 @@ IDs are client-generated UUID-based strings (`crypto.randomUUID()`); weekday val
 
 ## Validation and normalization
 
-`useLeanSync.ts` validates minimum state shape (`goals`, `days`), fills defaults, filters active plan references and meal schedule shape, normalizes arrays and dates' day values, and migrates legacy workout logs. Inputs add their own bounds: workout sets maximum 5, positive meal quantities, serving bounds, macros/weight numeric ranges. JSON restore checks basic top-level shape and applies default values.
+`useLeanSync.ts` validates minimum state shape (`goals`, `days`), fills defaults, filters active plan references and meal schedule shape, normalizes arrays and dates' day values, and migrates legacy workout logs. Inputs add their own bounds: workout sets maximum 5, positive meal quantities, serving bounds, macros/weight numeric ranges.
 
 ## Example database row
 
@@ -96,6 +96,6 @@ IDs are client-generated UUID-based strings (`crypto.randomUUID()`); weekday val
 
 The sample is illustrative; current-state fields should be verified in `leanTypes.ts` and normalization before migrations or import changes.
 
-## Backup and migration
+## Migration
 
-Settings exports a wrapper containing `app`, `version`, `exportedAt`, and state fields. Restore currently replaces current state after shallow compatibility defaults and converts unmarked water units. Cloud loading also imports legacy local browser data once when appropriate, uploads the result, then clears legacy keys after a successful write. Do not log or publish backup contents; they contain personal data and optional embedded images.
+Cloud loading may import legacy local browser data once when appropriate, upload the result, then clear legacy keys after a successful write. Historical JSON exports are no longer importable through the app. Avoid logging or publishing old backup contents; they contain personal data and optional embedded images.

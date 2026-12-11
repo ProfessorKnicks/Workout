@@ -25,6 +25,6 @@ This record uses source and Git history. Reasons are stated only where the reque
 - Cloud data is not available offline; be clear about this instead of implying local edits will sync later.
 - Plans express recommendations; completed logs preserve actual results and should not be overwritten by later plan edits.
 - Personal, non-commercial scope; do not add paid APIs, account sharing, or fake platform integrations without an explicit request.
-- Keep backup/restore available and account for old shapes when changing persisted data.
+- Keep persisted records in the signed-in Supabase account; no in-app JSON backup controls are exposed.
 
 No alternatives/rationales beyond these are recorded with certainty. Confirm materially different architecture or product decisions with the user.
