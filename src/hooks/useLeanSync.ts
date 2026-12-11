@@ -323,7 +323,7 @@ export function useLeanSync(state: LeanState, setState: (value: LeanState) => vo
     return error ? { error: error.message } : {}
   }, [])
 
-  const updateProfile = useCallback(async (profile: { full_name: string; phone_number: string; avatar_data: string }) => {
+  const updateProfile = useCallback(async (profile: { first_name: string; last_name: string; full_name: string; phone_number: string; avatar_data: string }) => {
     if (!supabase) return { error: 'Supabase is not configured.' }
     const { error } = await supabase.auth.updateUser({ data: profile })
     return error ? { error: error.message } : {}
