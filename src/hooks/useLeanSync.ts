@@ -150,6 +150,7 @@ function newerLocalSettings(local: LeanState, cloudUpdatedAt: string): boolean {
 
 export function useLeanSync(state: LeanState, setState: (value: LeanState) => void) {
   const [session, setSession] = useState<Session | null>(null)
+  const [recoveryRequired, setRecoveryRequired] = useState(false)
   const [authLoading, setAuthLoading] = useState(supabaseConfigured)
   const [status, setStatus] = useState<SyncStatus>('local')
   const [error, setError] = useState('')
@@ -163,8 +164,10 @@ export function useLeanSync(state: LeanState, setState: (value: LeanState) => vo
 
   useEffect(() => {
     if (!supabase) return
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession)
+      if (event === 'PASSWORD_RECOVERY') setRecoveryRequired(true)
+      if (event === 'SIGNED_OUT') setRecoveryRequired(false)
       setAuthLoading(false)
       setError('')
     })
@@ -323,6 +326,20 @@ export function useLeanSync(state: LeanState, setState: (value: LeanState) => vo
     return error ? { error: error.message } : {}
   }, [])
 
+  const requestPasswordReset = useCallback(async (email: string): Promise<AuthResult> => {
+    if (!supabase) return { error: 'Supabase is not configured.' }
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.href.split('#')[0] })
+    return error ? { error: error.message } : { notice: 'If that email belongs to an account, a password reset link has been sent.' }
+  }, [])
+
+  const updateRecoveryPassword = useCallback(async (password: string): Promise<AuthResult> => {
+    if (!supabase) return { error: 'Supabase is not configured.' }
+    const { error } = await supabase.auth.updateUser({ password })
+    if (error) return { error: error.message }
+    setRecoveryRequired(false)
+    return { notice: 'Password updated.' }
+  }, [])
+
   const updateProfile = useCallback(async (profile: { first_name: string; last_name: string; full_name: string; phone_number: string; avatar_data: string }) => {
     if (!supabase) return { error: 'Supabase is not configured.' }
     const { error } = await supabase.auth.updateUser({ data: profile })
@@ -354,12 +371,15 @@ export function useLeanSync(state: LeanState, setState: (value: LeanState) => vo
   return {
     configured: supabaseConfigured,
     session,
+    recoveryRequired,
     authLoading,
     status,
     error,
     signIn,
     signUp,
     signOut,
+    requestPasswordReset,
+    updateRecoveryPassword,
     updateProfile,
     updateEmail,
     updatePassword,
