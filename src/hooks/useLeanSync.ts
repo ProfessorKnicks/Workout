@@ -7,6 +7,18 @@ export type LeanState = State
 type SyncStatus = 'local' | 'loading' | 'syncing' | 'synced' | 'offline' | 'error'
 type AuthResult = { error?: string; notice?: string }
 
+function readableError(reason: unknown, fallback: string): string {
+  if (reason instanceof Error && reason.message) return reason.message
+  if (typeof reason === 'string' && reason.trim()) return reason
+  if (reason && typeof reason === 'object') {
+    const value = reason as { message?: unknown; details?: unknown; hint?: unknown; code?: unknown }
+    const parts = [value.message, value.details, value.hint, value.code ? `Code: ${String(value.code)}` : '']
+      .filter((part): part is string => typeof part === 'string' && !!part.trim())
+    if (parts.length) return [...new Set(parts)].join(' · ')
+  }
+  return fallback
+}
+
 const originalPlan = createPlanFromSchedule(defaultSchedule)
 const originalState: LeanState = {
   goals: { calories: 2450, protein: 170, carbs: 290, fat: 68 },
@@ -229,7 +241,7 @@ export function useLeanSync(state: LeanState, setState: (value: LeanState) => vo
       setStatus('synced')
     })().catch((reason: unknown) => {
       if (canceled) return
-      const message = reason instanceof Error ? reason.message : 'Could not sync your LEAN data.'
+      const message = readableError(reason, 'Could not sync your LEAN data.')
       setError(message)
       setStatus(navigator.onLine ? 'error' : 'offline')
     })
@@ -261,7 +273,7 @@ export function useLeanSync(state: LeanState, setState: (value: LeanState) => vo
         if (JSON.stringify(latestState.current) === serialized) setStatus('synced')
       }).catch((reason: unknown) => {
         if (!canceled) {
-          setError(reason instanceof Error ? reason.message : 'Could not save your LEAN data to Supabase.')
+          setError(readableError(reason, 'Could not save your LEAN data to Supabase.'))
           setStatus(navigator.onLine ? 'error' : 'offline')
         }
       })
