@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Camera, Check, LockKeyhole, Settings, Target, Trash2, UserRound } from 'lucide-react'
 import type { State } from './lib/leanTypes'
 import { useLeanSync } from './hooks/useLeanSync'
@@ -28,13 +28,21 @@ export function ProfileSection({ state, patch, sync }: Props) {
   const firstName = String(metadata.first_name ?? nameParts[0] ?? email.split('@')[0] ?? 'User')
   const lastName = String(metadata.last_name ?? nameParts.slice(1).join(' '))
   const displayName = [firstName, lastName].filter(Boolean).join(' ')
-  const avatar = String(metadata.avatar_data ?? '')
+  const avatarPath = String(metadata.avatar_path ?? '')
+  const [avatar, setAvatar] = useState('')
   const [busy, setBusy] = useState(false)
   const [showDelete, setShowDelete] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [edit, setEdit] = useState({ firstName, lastName, phone: String(metadata.phone_number ?? ''), email, avatar })
   const [goalDraft, setGoalDraft] = useState(state.goals)
   const photoRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    let active = true
+    if (!avatarPath) { setAvatar(''); return () => { active = false } }
+    void sync.getAvatarUrl(avatarPath).then(result => { if (active) setAvatar(result.url ?? '') })
+    return () => { active = false }
+  }, [avatarPath, sync.getAvatarUrl])
 
   const back = () => { setPage('profile'); setMessage('') }
   const saveProfile = async (event: React.FormEvent) => {

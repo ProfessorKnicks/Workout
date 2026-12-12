@@ -39,6 +39,7 @@ Vite exposes `VITE_` variables to browser bundles. The Supabase publishable/anon
 ## Supabase/auth setup
 
 - Apply the SQL migration to the intended Supabase project if not already applied.
+- Apply `supabase/migrations/20261212093000_lean_avatar_storage.sql` to create the private profile-photo bucket and RLS rules; it also removes legacy base64 `avatar_data` claims from Auth metadata.
 - Check that the table has RLS enabled and policies restrict each operation to `auth.uid() = user_id`.
 - Configure Supabase Auth Site URL and allowed redirect URLs for local Vite and the deployed Pages URL.
 - Enable email/password sign-up as desired. If email confirmation is enabled, the user must confirm before signing in.

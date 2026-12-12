@@ -353,9 +353,27 @@ export function useLeanSync(state: LeanState, setState: (value: LeanState) => vo
   }, [])
 
   const updateProfile = useCallback(async (profile: { first_name: string; last_name: string; full_name: string; phone_number: string; avatar_data: string }) => {
-    if (!supabase) return { error: 'Supabase is not configured.' }
-    const { error } = await supabase.auth.updateUser({ data: profile })
+    if (!supabase || !session?.user.id) return { error: 'You need to be signed in to update your profile.' }
+    let avatarPath = String(session.user.user_metadata?.avatar_path ?? '')
+    if (profile.avatar_data.startsWith('data:image/')) {
+      const image = await fetch(profile.avatar_data).then(response => response.blob())
+      avatarPath = `${session.user.id}/avatar.jpg`
+      const { error: uploadError } = await supabase.storage.from('lean-avatars').upload(avatarPath, image, {
+        contentType: 'image/jpeg',
+        cacheControl: '3600',
+        upsert: true,
+      })
+      if (uploadError) return { error: uploadError.message }
+    }
+    const { avatar_data: _legacyAvatar, ...profileFields } = profile
+    const { error } = await supabase.auth.updateUser({ data: { ...profileFields, avatar_path: avatarPath || null, avatar_data: null } })
     return error ? { error: error.message } : {}
+  }, [session])
+
+  const getAvatarUrl = useCallback(async (path: string) => {
+    if (!supabase) return { error: 'Supabase is not configured.' }
+    const { data, error } = await supabase.storage.from('lean-avatars').createSignedUrl(path, 60 * 60)
+    return error ? { error: error.message } : { url: data.signedUrl }
   }, [])
 
   const updateEmail = useCallback(async (email: string) => {
@@ -393,6 +411,7 @@ export function useLeanSync(state: LeanState, setState: (value: LeanState) => vo
     requestPasswordReset,
     updateRecoveryPassword,
     updateProfile,
+    getAvatarUrl,
     updateEmail,
     updatePassword,
     deleteAccount,
