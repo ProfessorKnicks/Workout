@@ -4,14 +4,14 @@ import { useLeanSync } from './hooks/useLeanSync'
 import { addDailyNutritionPlan } from './lib/dailyNutritionPlan'
 import { addWeekendNutritionPlan } from './lib/weekendNutritionPlan'
 import type { DayLog, Meal, State, TodoItem } from './lib/leanTypes'
-import { createPlanFromSchedule, defaultSchedule } from './lib/workoutPlans'
+import { createWeeklyRoutinePlan, scheduleForPlans } from './lib/workoutPlans'
 import { WorkoutChecklistDialog, WorkoutPlanner } from './WorkoutPlanner'
 import { ProfileSection } from './ProfileSection'
 const FoodStudio = lazy(() => import('./FoodStudio').then(module => ({ default: module.FoodStudio })))
 
-const initialSchedule=defaultSchedule
-const starterPlan=createPlanFromSchedule(initialSchedule)
-const initial:State={goals:{calories:2450,protein:170,carbs:290,fat:68},schedule:initialSchedule,workoutPlans:[starterPlan],activePlanIds:[starterPlan.id],activePlanId:starterPlan.id,foodLibrary:[],savedMeals:[],mealPlans:[],mealPlanSchedules:[],nutritionStarterSeeded:false,nutritionWeekendSeeded:false,todoItems:[],days:{}}
+const starterPlan=createWeeklyRoutinePlan()
+const initialSchedule=scheduleForPlans([starterPlan])
+const initial:State={goals:{calories:2450,protein:170,carbs:290,fat:68},schedule:initialSchedule,workoutPlans:[starterPlan],activePlanIds:[starterPlan.id],activePlanId:starterPlan.id,foodLibrary:[],savedMeals:[],mealPlans:[],mealPlanSchedules:[],nutritionStarterSeeded:false,nutritionWeekendSeeded:false,workoutRoutineSeeded:true,todoItems:[],days:{}}
 const keyFor=(d:Date)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
 const todayKey=keyFor(new Date())
 const getDay=(state:State,key:string):DayLog=>{const day=state.days[key];return day?{...day,workoutLogs:day.workoutLogs??[],workoutLogClears:day.workoutLogClears??{},todoChecks:day.todoChecks??{}}:{meals:[],water:0,waterUnit:'oz',weight:null,workoutDone:false,workoutLogs:[],workoutLogClears:{},todoChecks:{}}}

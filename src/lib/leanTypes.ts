@@ -96,6 +96,7 @@ export type State = {
   mealPlanSchedules: MealPlanSchedule[]
   nutritionStarterSeeded?: boolean
   nutritionWeekendSeeded?: boolean
+  workoutRoutineSeeded?: boolean
   todoItems: TodoItem[]
   days: Record<string, DayLog>
 }

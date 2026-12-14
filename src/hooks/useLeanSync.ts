@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, supabaseConfigured } from '../lib/supabase'
 import type { DayLog, State } from '../lib/leanTypes'
-import { createPlanFromSchedule, defaultSchedule, migrateLegacyLogs, scheduleForPlans } from '../lib/workoutPlans'
+import { createPlanFromSchedule, createWeeklyRoutinePlan, defaultSchedule, migrateLegacyLogs, scheduleForPlans } from '../lib/workoutPlans'
 export type LeanState = State
 type SyncStatus = 'local' | 'loading' | 'syncing' | 'synced' | 'offline' | 'error'
 type AuthResult = { error?: string; notice?: string }
@@ -19,10 +19,10 @@ function readableError(reason: unknown, fallback: string): string {
   return fallback
 }
 
-const originalPlan = createPlanFromSchedule(defaultSchedule)
+const originalPlan = createWeeklyRoutinePlan()
 const originalState: LeanState = {
   goals: { calories: 2450, protein: 170, carbs: 290, fat: 68 },
-  schedule: defaultSchedule,
+  schedule: scheduleForPlans([originalPlan]),
   workoutPlans: [originalPlan],
   activePlanIds: [originalPlan.id],
   activePlanId: originalPlan.id,
@@ -32,6 +32,7 @@ const originalState: LeanState = {
   mealPlanSchedules: [],
   nutritionStarterSeeded: false,
   nutritionWeekendSeeded: false,
+  workoutRoutineSeeded: true,
   todoItems: [],
   days: {},
 }
@@ -42,15 +43,25 @@ function normalize(value: unknown): LeanState | null {
   const candidate = value as Partial<LeanState>
   if (!candidate.goals || !candidate.days || typeof candidate.days !== 'object') return null
   const legacySchedule = Array.isArray(candidate.schedule) ? candidate.schedule : defaultSchedule
-  const plans = Array.isArray(candidate.workoutPlans) ? candidate.workoutPlans : [createPlanFromSchedule(legacySchedule)]
-  const activePlanIds = Array.isArray(candidate.activePlanIds)
-    ? candidate.activePlanIds.filter(id => plans.some(plan => plan.id === id))
-    : plans.some(plan => plan.id === candidate.activePlanId) ? [candidate.activePlanId!] : plans[0] ? [plans[0].id] : []
-  const activePlanId = plans.some(plan => plan.id === candidate.activePlanId)
+  const existingPlans = Array.isArray(candidate.workoutPlans) ? candidate.workoutPlans : [createPlanFromSchedule(legacySchedule)]
+  const existingActivePlanIds = Array.isArray(candidate.activePlanIds)
+    ? candidate.activePlanIds.filter(id => existingPlans.some(plan => plan.id === id))
+    : existingPlans.some(plan => plan.id === candidate.activePlanId) ? [candidate.activePlanId!] : existingPlans[0] ? [existingPlans[0].id] : []
+  const shouldSeedRoutine = candidate.workoutRoutineSeeded !== true && !existingPlans.some(plan => plan.id === 'lean-weekly-routine')
+  const routinePlan = createWeeklyRoutinePlan()
+  const plans = shouldSeedRoutine ? [...existingPlans, routinePlan] : existingPlans
+  let activePlanIds = existingActivePlanIds
+  if (shouldSeedRoutine) {
+    const untouchedLegacy = existingPlans.find(plan => plan.id === 'my-weekly-plan' && JSON.stringify(plan) === JSON.stringify(createPlanFromSchedule(defaultSchedule)))
+    if (untouchedLegacy) activePlanIds = activePlanIds.filter(id => id !== untouchedLegacy.id)
+    if (!activePlanIds.includes(routinePlan.id)) activePlanIds = [...activePlanIds, routinePlan.id]
+  }
+  const activePlanId = shouldSeedRoutine ? routinePlan.id : plans.some(plan => plan.id === candidate.activePlanId)
     ? candidate.activePlanId ?? null
     : activePlanIds[0] ?? null
   const activePlans = plans.filter(plan => activePlanIds.includes(plan.id))
-  const migratedDays = migrateLegacyLogs(candidate.days as Record<string, unknown>, plans, activePlanIds[0] ?? null)
+  const legacyActivePlanId = existingPlans.some(plan => plan.id === candidate.activePlanId) ? candidate.activePlanId! : existingActivePlanIds[0] ?? null
+  const migratedDays = migrateLegacyLogs(candidate.days as Record<string, unknown>, existingPlans, legacyActivePlanId)
   const days: Record<string, DayLog> = {}
   for (const [key, value] of Object.entries(migratedDays)) {
     if (!value || typeof value !== 'object') continue
@@ -78,6 +89,7 @@ function normalize(value: unknown): LeanState | null {
     mealPlanSchedules: Array.isArray(candidate.mealPlanSchedules) ? candidate.mealPlanSchedules.filter(item => item && typeof item.planId === 'string' && Array.isArray(item.weekdays) && typeof item.startDate === 'string' && typeof item.endDate === 'string') : [],
     nutritionStarterSeeded: candidate.nutritionStarterSeeded === true,
     nutritionWeekendSeeded: candidate.nutritionWeekendSeeded === true,
+    workoutRoutineSeeded: candidate.workoutRoutineSeeded === true || shouldSeedRoutine,
     todoItems: Array.isArray(candidate.todoItems) ? candidate.todoItems.filter(item => item && typeof item.id === 'string' && typeof item.text === 'string') : [],
     days,
   }
@@ -144,6 +156,7 @@ function mergeStates(local: LeanState, cloud: LeanState, localWinsSettings: bool
     mealPlanSchedules: settings.mealPlanSchedules,
     nutritionStarterSeeded: settings.nutritionStarterSeeded,
     nutritionWeekendSeeded: settings.nutritionWeekendSeeded,
+    workoutRoutineSeeded: settings.workoutRoutineSeeded,
     todoItems: localWinsSettings ? local.todoItems : cloud.todoItems,
     days,
   }
@@ -154,7 +167,13 @@ function newerLocalSettings(local: LeanState, cloudUpdatedAt: string): boolean {
   try { localUpdatedAt = window.localStorage.getItem('lean-data-updated-at') } catch { /* Browser storage may be blocked. */ }
   if (localUpdatedAt) return new Date(localUpdatedAt).getTime() > new Date(cloudUpdatedAt).getTime()
   const customGoals = JSON.stringify(local.goals) !== JSON.stringify(originalState.goals)
-  const customPlans = JSON.stringify(local.workoutPlans) !== JSON.stringify(originalState.workoutPlans)
+  const legacyDefaultPlan = createPlanFromSchedule(defaultSchedule)
+  const standardPlanSets = [
+    [originalPlan],
+    [legacyDefaultPlan],
+    [legacyDefaultPlan, createWeeklyRoutinePlan()],
+  ]
+  const customPlans = !standardPlanSets.some(plans => JSON.stringify(local.workoutPlans) === JSON.stringify(plans))
   const customFoodData = local.foodLibrary.length > 0 || local.savedMeals.length > 0 || local.mealPlans.length > 0 || local.mealPlanSchedules.length > 0 || local.nutritionStarterSeeded === true || local.nutritionWeekendSeeded === true
   const loggedDays = Object.values(local.days).some(day => day.meals.length > 0 || day.water > 0 || day.weight !== null || day.workoutDone || day.workoutLogs.length > 0)
   return customGoals || customPlans || customFoodData || loggedDays

@@ -84,6 +84,38 @@ export function createFourDayUpperPlan(): WorkoutPlan {
   }
 }
 
+export function createWeeklyRoutinePlan(): WorkoutPlan {
+  const strengthDay = (id: string, weekday: number, title: string, exercises: [string, number, number][]): WorkoutPlanDay => ({
+    id,
+    weekday,
+    title,
+    exercises: exercises.map(([name, sets, reps], index) => ({ id: `${id}-exercise-${index + 1}`, type: 'strength', name, sets, reps: String(reps) })),
+  })
+  return {
+    id: 'lean-weekly-routine',
+    name: 'Weekly Workout Routine',
+    days: [
+      strengthDay('lean-routine-monday', 0, 'Chest & Shoulders', [
+        ['DB Incline Press', 4, 8], ['Incline Machine', 3, 8], ['Cable High-to-Lows', 3, 10],
+        ['Chest Press Machine', 3, 10], ['Pec Deck', 3, 12], ['DB Shoulder Press', 3, 12], ['Lateral Raises', 4, 12],
+      ]),
+      strengthDay('lean-routine-tuesday', 1, 'Back & Arms', [
+        ['Lat Pushdowns', 3, 12], ['Lat Pulldowns', 3, 8], ['D-Handle Rows', 3, 8], ['Lat-Focused Row', 3, 12],
+        ['Hammer Rope Curls', 3, 12], ['EZ Bar Curls', 3, 12], ['Tricep Pushdowns', 3, 12], ['Overhead Rope Extension', 3, 12],
+      ]),
+      { id: 'lean-routine-wednesday', weekday: 2, title: 'Rest / Soccer', exercises: [] },
+      strengthDay('lean-routine-thursday', 3, 'Chest & Back', [
+        ['Pull-Ups', 3, 8], ['T-Bar Row', 3, 8], ['Smith Machine Row', 3, 10], ['Rear Delt Flys', 3, 12],
+        ['DB Incline Press', 3, 8], ['DB Flat Press', 3, 8], ['Pec Deck', 4, 12],
+      ]),
+      strengthDay('lean-routine-friday', 4, 'Shoulders & Arms', [
+        ['Shoulder Press', 3, 10], ['Lateral Raises', 4, 12], ['Shoulder Press Machine', 4, 12], ['Rear Deltoid Machine', 3, 15],
+        ['Tricep Pushdowns', 3, 12], ['Overhead Tricep Extension', 3, 12], ['Seated Incline Curls', 3, 12], ['Cable Rope Curls', 2, 12],
+      ]),
+    ],
+  }
+}
+
 export function createBlankPlan(): WorkoutPlan {
   return { id: makeId('plan'), name: 'New plan', days: [] }
 }
