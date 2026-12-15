@@ -47,6 +47,7 @@ export type MealPlan = { id: string; name: string; slots: MealPlanSlot[] }
 export type MealPlanSchedule = { id: string; planId: string; weekdays: number[]; startDate: string; endDate: string; updatedAt: string }
 export type WorkoutExercise = {
   id: string
+  routineId?: string
   type: 'strength' | 'cardio'
   name: string
   sets?: number
@@ -63,7 +64,10 @@ export type WorkoutLogExercise = WorkoutExercise & {
   actualReps?: number
   actualDistanceMi?: number
   actualDurationMin?: number
+  isComplete?: boolean
+  setLogs?: WorkoutSetLog[]
 }
+export type WorkoutSetLog = { id: string; setNumber: number; actualReps?: number; actualWeightLb?: number; completed: boolean; isExtra?: boolean }
 export type WorkoutLog = {
   planId: string
   planName: string

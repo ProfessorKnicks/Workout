@@ -63,10 +63,11 @@ export function formatExercise(exercise: WorkoutExercise): string {
   const details = [
     exercise.distanceMi ? `${exercise.distanceMi} mi` : '',
     exercise.speedMph ? `${exercise.speedMph} mph` : '',
-    exercise.durationMin ? `${exercise.durationMin} min` : '',
+    exercise.durationMin ? `${Math.floor(Math.round(exercise.durationMin * 60) / 60)}:${String(Math.round(exercise.durationMin * 60) % 60).padStart(2, '0')} min` : '',
   ].filter(Boolean)
   if (exercise.distanceMi && exercise.speedMph && !exercise.durationMin) {
-    details.push(`~${Math.round(exercise.distanceMi / exercise.speedMph * 60)} min`)
+    const seconds = Math.round(exercise.distanceMi / exercise.speedMph * 3600)
+    details.push(`~${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} min`)
   }
   return [exercise.name, ...details].filter(Boolean).join(' · ')
 }
