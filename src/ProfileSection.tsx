@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Camera, Check, LockKeyhole, Settings, Target, Trash2, UserRound } from 'lucide-react'
+import { ArrowLeft, Camera, Check, LockKeyhole, Settings, Target, Trash2, TrendingUp, UserRound } from 'lucide-react'
 import type { State } from './lib/leanTypes'
 import { useLeanSync } from './hooks/useLeanSync'
 
-type Props = { state: State; patch: (value: Partial<State>) => void; sync: ReturnType<typeof useLeanSync> }
+type Props = { state: State; patch: (value: Partial<State>) => void; sync: ReturnType<typeof useLeanSync>; onProgress: () => void }
 
 async function imageData(file: File) {
   if (!file.type.startsWith('image/')) throw new Error('Choose an image file.')
@@ -17,7 +17,7 @@ async function imageData(file: File) {
   return canvas.toDataURL('image/jpeg', 0.78)
 }
 
-export function ProfileSection({ state, patch, sync }: Props) {
+export function ProfileSection({ state, patch, sync, onProgress }: Props) {
   const [page, setPage] = useState<'profile' | 'edit' | 'goals' | 'settings'>('profile')
   const [message, setMessage] = useState('')
   const user = sync.session?.user
@@ -83,5 +83,5 @@ export function ProfileSection({ state, patch, sync }: Props) {
     {showDelete&&<div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&!busy&&setShowDelete(false)}><section className="modal delete-account-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-account-title"><span className="delete-account-icon"><Trash2 size={21}/></span><h2 id="delete-account-title">Delete your account?</h2><p>This permanently removes your LEAN account, saved plans, and synced tracking data. This cannot be undone.</p>{message&&<p className="profile-message is-error">{message}</p>}<div className="modal-actions"><button className="secondary-button" disabled={busy} onClick={()=>setShowDelete(false)}>Cancel</button><button className="danger-button" disabled={busy} onClick={async()=>{setBusy(true);setMessage('');const result=await sync.deleteAccount();if(result.error){setMessage(`Account deletion failed: ${result.error}`);setBusy(false)}else{setShowDelete(false);setBusy(false)}}}>{busy?'Deleting…':'Delete'}</button></div></section></div>}
   </section>
 
-  return <section className="profile-page"><section className="card profile-home-card"><div className="profile-photo" style={avatar?{backgroundImage:`url(${avatar})`}:undefined}>{!avatar&&(firstName[0]?.toUpperCase()||<UserRound size={38}/>)}</div><h2>{displayName}</h2><button className="profile-text-button" onClick={()=>{setEdit({firstName,lastName,phone:String(metadata.phone_number??''),email,avatar});setMessage('');setPage('edit')}}>Edit profile</button><div className="profile-home-actions"><button className="primary-button" onClick={()=>{setMessage('');setGoalDraft(state.goals);setPage('goals')}}><Target size={17}/>Update Goals</button><button className="secondary-button" onClick={()=>{setMessage('');setPage('settings')}}><Settings size={17}/>Settings</button><button className="signout-button" onClick={async()=>{setBusy(true);const result=await sync.signOut();if(result.error)setMessage(result.error);setBusy(false)}} disabled={busy}>Sign out</button></div>{message&&<p className={`profile-message ${message.includes('saved')||message.includes('confirmation link')?'':'is-error'}`}>{message}</p>}</section></section>
+  return <section className="profile-page"><section className="card profile-home-card"><div className="profile-photo" style={avatar?{backgroundImage:`url(${avatar})`}:undefined}>{!avatar&&(firstName[0]?.toUpperCase()||<UserRound size={38}/>)}</div><h2>{displayName}</h2><button className="profile-text-button" onClick={()=>{setEdit({firstName,lastName,phone:String(metadata.phone_number??''),email,avatar});setMessage('');setPage('edit')}}>Edit profile</button><div className="profile-home-actions"><button className="secondary-button" onClick={onProgress}><TrendingUp size={17}/>Progress</button><button className="primary-button" onClick={()=>{setMessage('');setGoalDraft(state.goals);setPage('goals')}}><Target size={17}/>Update Goals</button><button className="secondary-button" onClick={()=>{setMessage('');setPage('settings')}}><Settings size={17}/>Settings</button><button className="signout-button" onClick={async()=>{setBusy(true);const result=await sync.signOut();if(result.error)setMessage(result.error);setBusy(false)}} disabled={busy}>Sign out</button></div>{message&&<p className={`profile-message ${message.includes('saved')||message.includes('confirmation link')?'':'is-error'}`}>{message}</p>}</section></section>
 }
